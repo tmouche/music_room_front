@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/model/track.dart';
 import 'package:music_room/core/network/api_client.dart';
@@ -50,6 +51,13 @@ class RoomRepository {
       ApiPath.roomsOwnershipTransfert(roomId),
       body: {'new_owner_id': newOwnerId}
     );
+  }
+
+  Future<List<QueueItem>> getQueue(String roomId) async {
+    final response = await ApiClient.get(ApiPath.roomsTrackManage(roomId));
+    return List<dynamic>.from(response)
+      .map((json) => QueueItem.fromJson(json))
+      .toList();
   }
 
   Future<void> addTrack(String roomId, int trackId) async {

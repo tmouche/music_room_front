@@ -114,10 +114,16 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void>  _playNextTrack(Track track) async {
-    final room = state.currentRoom!;
-    await _repo.addTrack(room.id, track.id);
-    final length = room.queue.length;
-    if (length > 0) await _reorderTrack(length, 0);
+    final roomId = state.currentRoom!.id;
+    await _repo.addTrack(roomId, track.id);
+    final queue = await _repo.getQueue(roomId);
+    await _moveLastAddedToFront(roomId, queue, track.id);
+  }
+
+  Future<void>  _moveLastAddedToFront(String roomId, List<QueueItem> queue, int trackId) async {
+    final added = queue.where((item) => item.trackId == trackId).lastOrNull;
+    if (added == null || added.id == queue.first.id) return ;
+    await _repo.reorderTrack(roomId, added.id, queue.first.position - 1);
   }
 
   Future<void> onRemoveTrack(QueueItem item) async {
@@ -332,23 +338,24 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void> _reorderTrack(int oldIndex, int newIndex) async {
-    final List<QueueItem> newQueue = state.currentRoom!.queue;
-    final QueueItem       item = newQueue[oldIndex];
-    final int             length = newQueue.length - 1;
-    double                newPos;
-    if (length == 0) return ;
-    if (newIndex == 0) {
-      newPos = newQueue[0].position - 100;
-    } else if (newIndex == length) {
-      newPos = newQueue[length].position + 100;
-    } else {
-      newPos = (newQueue[newIndex - 1].position + newQueue[newIndex].position) / 2;
-    }
-    await _repo.reorderTrack(state.currentRoom!.id, item.id, newPos);
-    newQueue.removeAt(oldIndex);
+    if (oldIndex == newIndex) return ;
+    final List<QueueItem> newQueue = List.of(state.currentRoom!.queue);
+    final QueueItem       item = newQueue.removeAt(oldIndex);
     newQueue.insert(newIndex, item);
+    await _repo.reorderTrack(state.currentRoom!.id, item.id, _positionBetweenNeighbours(newQueue, newIndex));
     final newRoom = state.currentRoom!.copyWith(queue: newQueue);
     state = state.copyWith(currentRoom: newRoom);
+  }
+
+  double  _positionBetweenNeighbours(List<QueueItem> queue, int index) {
+    final bool hasPrevious = index > 0;
+    final bool hasNext = index < queue.length - 1;
+    if (hasPrevious && hasNext) {
+      return (queue[index - 1].position + queue[index + 1].position) / 2;
+    }
+    if (hasPrevious) return queue[index - 1].position + 1;
+    if (hasNext) return queue[index + 1].position - 1;
+    return queue[index].position;
   }
 
   void _refreshRoomsInBackground() {

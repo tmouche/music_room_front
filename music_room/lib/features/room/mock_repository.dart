@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/model/room_user.dart';
 import 'package:music_room/data/fake_room.dart';
@@ -99,6 +100,9 @@ class MockRoomRepository extends RoomRepository {
 
   @override
   Future<void>  transferOwnershipRoom(String roomId, String newOwnerId) async {}
+
+  @override
+  Future<List<QueueItem>>  getQueue(String roomId) async => [];
 
   @override
   Future<void>  addTrack(String roomId, int trackId) async {}
