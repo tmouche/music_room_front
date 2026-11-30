@@ -202,7 +202,7 @@ class AuthRepository {
   }
 
   Future<void>  confirmEmail(String token) async {
-    await ApiClient.patch(ApiPath.userEmailConfirm, body: {'token': token});
+    await ApiClient.patch(ApiPath.authEmailConfirm, body: {'token': token});
   }
 
   Future<Map<String, dynamic>>  enableSubscription() async {

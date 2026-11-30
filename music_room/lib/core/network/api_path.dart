@@ -5,6 +5,7 @@ class ApiPath {
   static const String authPasswordReset = '/auth/reset-password';
   static const String authPasswordForgot = '/auth/forgot-password';
   static const String authRegister = '/auth/register';
+  static const String authEmailConfirm = '/auth/confirm-email';
 
   static const String users = "/users";
   static const String userMe = '$users/me';
@@ -14,7 +15,6 @@ class ApiPath {
   static const String userFavoriteGenreUpdate = '$userMe/favorite-genres';
   static const String userPrivacyUpdate = '$userMe/privacy';
   static const String userConfirmationEmailSend = '$userMe/send-confirmation-email';
-  static const String userEmailConfirm = '$userMe/confirm-email';
   static const String userSubscription = '$userMe/subscription';
   static String usersGet(String userId) => '$users/$userId';
 
