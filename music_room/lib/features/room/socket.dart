@@ -15,6 +15,7 @@ class RoomStateEvent extends RoomEvent {
   RoomStateEvent({
     required this.queue,
     required this.currentTrack,
+    required this.currentItemId,
     required this.isPlaying,
     required this.position,
     required this.timestamp,
@@ -22,6 +23,7 @@ class RoomStateEvent extends RoomEvent {
 
   final List<QueueItem> queue;
   final Track?          currentTrack;
+  final String?         currentItemId;
   final bool            isPlaying;
   final Duration?        position;
   final DateTime        timestamp;
@@ -128,9 +130,9 @@ class RoomSocket {
     'timestamp': DateTime.now().toUtc().toIso8601String(),
   });
 
-  void  sendNext() => _send(_eventTrackNext, {
-    'timestamp': DateTime.now().toUtc().toIso8601String(),
-  });
+  /// [itemId] is the queue entry believed to be playing (`current_item_id`):
+  /// the server ignores the event when it is no longer the current one.
+  void  sendNext(String? itemId) => _send(_eventTrackNext, {'item_id': itemId});
 
   void  _send(String type, Map<String, dynamic> payload) =>
     _channel?.sink.add(jsonEncode({'type': type, 'payload': payload}));
@@ -154,6 +156,7 @@ class RoomSocket {
     return RoomStateEvent(
       queue: queue,
       currentTrack: currentTrack,
+      currentItemId: payload['current_item_id'] as String?,
       isPlaying: isPlaying,
       position: position,
       timestamp: timestamp,

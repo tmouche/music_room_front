@@ -244,6 +244,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   void  _roomStateWsEventQueueUpdate(RoomStateEvent event) {
     final newRoom = state.currentRoom!.copyWith(
       queue: event.queue,
+      currentItemId: event.currentItemId,
     );
     state = state.copyWith(currentRoom: newRoom);
   }
@@ -329,8 +330,9 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void>  _skipTrack() async {
+    final itemId = state.currentRoom?.currentItemId;
     await _stopTrack();
-    _socket.sendNext();
+    _socket.sendNext(itemId);
   }
 
   Future<void> _reorderTrack(int oldIndex, int newIndex) async {

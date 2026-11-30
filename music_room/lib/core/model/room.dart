@@ -14,6 +14,7 @@ class Room {
     this._queue = const [],
     this._status = 0,
     this._currentTrack,
+    this._currentItemId,
     DateTime? updatedAt,
   }) : _updatedAt = updatedAt ?? DateTime.now().toUtc();
 
@@ -27,11 +28,14 @@ class Room {
   final List<QueueItem> _queue;
   final int             _status;
   final Track?          _currentTrack;
+  /// Queue entry [currentTrack] came from, sent back with `NextTrack`.
+  final String?         _currentItemId;
   final DateTime?       _updatedAt;
 
   String get id => _id;
   String get name => _name;
   Track? get currentTrack => _currentTrack;
+  String? get currentItemId => _currentItemId;
   String get owner => _owner;
   List<QueueItem> get queue => _queue;
   List<RoomUser> get listeners => _listeners;
@@ -67,6 +71,7 @@ class Room {
     List<QueueItem>? queue,
     int? status,
     Object? currentTrack = _unset,
+    Object? currentItemId = _unset,
     DateTime? updatedAt,
   }) {
     return Room(
@@ -80,6 +85,7 @@ class Room {
       queue: queue ?? _queue,
       status: status ?? _status,
       currentTrack:  identical(currentTrack, _unset) ? _currentTrack : currentTrack as Track?,
+      currentItemId: identical(currentItemId, _unset) ? _currentItemId : currentItemId as String?,
       updatedAt: updatedAt ?? _updatedAt,
     );
   }
