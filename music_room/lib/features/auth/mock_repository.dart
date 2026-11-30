@@ -62,7 +62,7 @@ class MockAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> updatePassword(String currentPassword, String newPassword) async {}
+  Future<Map<String, dynamic>?> updatePassword(String currentPassword, String newPassword) async => _authenticatedSession();
 
   @override
   Future<void> updateFavoriteGenres(List<String>? favoriteGenres) async {

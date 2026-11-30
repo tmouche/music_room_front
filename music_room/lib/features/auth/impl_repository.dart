@@ -156,12 +156,15 @@ class AuthRepository {
     }
   }
 
-  Future<void> updatePassword(String currentPassword, String newPassword) async {
+  /// Returns the tokens of the new session: the backend revokes every
+  /// session, this one included, when the password changes.
+  Future<Map<String, dynamic>?> updatePassword(String currentPassword, String newPassword) async {
     try {
-      await ApiClient.patch(
+      final data = await ApiClient.patch(
         ApiPath.userPasswordUpdate,
         body: {'current_password': currentPassword, 'new_password': newPassword},
       );
+      return data is Map ? Map<String, dynamic>.from(data) : null;
     } catch (e) {
       logger.error('Failed to update user Password', error: e);
       throw ApiException('Update Password Operation failed');

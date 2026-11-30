@@ -133,7 +133,25 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void>  updatePassword(String currentPassword, String newPassword) async {
-    await _repo.updatePassword(currentPassword, newPassword);
+    final data = await _repo.updatePassword(currentPassword, newPassword);
+
+    // The backend revoked the old session: keep the new one, or the next
+    // token refresh fails and logs the user out.
+    final accessToken = data?['access_token']?.toString();
+    final refreshToken = data?['refresh_token']?.toString();
+    if (
+      (accessToken == null || accessToken.isEmpty)
+      || (refreshToken == null || refreshToken.isEmpty)
+    ) {
+      logger.warning('Password updated but the response carries no new session');
+      return;
+    }
+
+    state = state.copyWith(token: accessToken);
+    await SessionStorage.saveSession(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
   }
 
   Future<void>  updateFavoriteGenres(List<String>? favoriteGenres) async {
