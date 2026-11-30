@@ -8,6 +8,25 @@ import 'package:google_sign_in/google_sign_in.dart';
 class AuthRepository {
   AuthRepository();
 
+  static Future<void>? _googleInit;
+
+  /// Initializes Google sign-in once, with the `GOOGLE_CLIENT_ID` dart-define
+  /// as the server client ID: the ID tokens are issued for it, the audience
+  /// the backend expects.
+  static Future<void> _ensureGoogleInitialized() async {
+    const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    if (clientId.isEmpty) {
+      throw ApiException('Google sign-in is not configured.');
+    }
+    try {
+      await (_googleInit ??=
+          GoogleSignIn.instance.initialize(serverClientId: clientId));
+    } catch (e) {
+      _googleInit = null;
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> login(String email, String password) async {
     final data = await ApiClient.post(
       ApiPath.authLogin,
@@ -56,6 +75,7 @@ class AuthRepository {
     }
     
     try {
+      await _ensureGoogleInitialized();
 
       final GoogleSignInAccount account = await GoogleSignIn.instance
         .authenticate(scopeHint: ['email', 'profile']);

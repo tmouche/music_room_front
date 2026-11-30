@@ -108,7 +108,7 @@ class MockRoomRepository extends RoomRepository {
   Future<void>  addTrack(String roomId, int trackId) async {}
 
   @override
-  Future<void>  removeTrack(String roomId, int trackId) async {}
+  Future<void>  removeTrack(String roomId, String itemId) async {}
 
   @override
   Future<void>  reorderTrack(

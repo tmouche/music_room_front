@@ -67,10 +67,11 @@ class RoomRepository {
     );
   }
 
-  Future<void> removeTrack(String roomId, int trackId) async {
+  /// [itemId] is the queue item's id, not the track's.
+  Future<void> removeTrack(String roomId, String itemId) async {
     await ApiClient.delete(
       ApiPath.roomsTrackManage(roomId),
-      body: {'id': trackId}
+      body: {'id': itemId}
     );
   }
 
@@ -105,6 +106,21 @@ class RoomRepository {
     if (streamUrl == null || streamUrl.isEmpty) {
       throw StreamException('No stream Url found to track n*$trackId');
     }
-    return streamUrl;
+    return _resolveStreamUrl(streamUrl);
+  }
+
+  /// The backend answers with either the provider's URL or, for streams it
+  /// has to relay (HLS in a browser), a path on its own API.
+  static String _resolveStreamUrl(String streamUrl) {
+    final uri = Uri.parse(streamUrl);
+    if (uri.hasScheme) return streamUrl;
+
+    final base = Uri.parse(ApiClient.baseUrl);
+    final basePath = base.path.endsWith('/')
+        ? base.path.substring(0, base.path.length - 1)
+        : base.path;
+    return base
+        .replace(path: '$basePath${uri.path}', query: uri.query)
+        .toString();
   }
 }

@@ -129,7 +129,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   Future<void> onRemoveTrack(QueueItem item) async {
     final room = state.currentRoom;
     if (room == null) return;
-    await _repo.removeTrack(room.id, item.trackId);
+    await _repo.removeTrack(room.id, item.id);
   }
 
   Future<void> onReorderTrack(int oldIndex, int newIndex,) async {

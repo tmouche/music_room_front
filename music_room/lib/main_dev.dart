@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_room/core/network/api_client.dart';
 import 'package:music_room/features/auth/mock_repository.dart';
 import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/features/cover_palette/mock_repository.dart';
@@ -17,7 +18,9 @@ import 'package:music_room/my_app.dart';
 import 'package:device_preview/device_preview.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await configureDesktopWindow();
+  await ApiClient.init();
   runApp(
     DevicePreview(
       enabled: true,
