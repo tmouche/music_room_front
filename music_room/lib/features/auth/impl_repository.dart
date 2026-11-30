@@ -93,7 +93,7 @@ class AuthRepository {
         ApiPath.authGoogleLogin,
         body: {'id_token': idToken},
       );
-      if (!data) {
+      if (data == null) {
         logger.error('Authentication response is missing.');
         throw ApiException('No response data');
       }
