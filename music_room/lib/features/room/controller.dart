@@ -142,10 +142,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     return items.map((j) => Track.fromJson(j)).toList();
   }
 
-  Future<Track?> onGetTrack(int trackId) async {
-    return await _repo.getTrack(trackId);
-  }
-
   Future<void> onResumeTrack() async {
     await _resumeTrack();
   }

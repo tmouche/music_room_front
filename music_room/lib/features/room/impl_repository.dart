@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
-import 'package:music_room/core/model/track.dart';
 import 'package:music_room/core/network/api_client.dart';
 import 'package:music_room/core/network/api_path.dart';
 import 'package:music_room/core/utils/exception.dart';
@@ -92,12 +91,6 @@ class RoomRepository {
     final encodedQuery = Uri.encodeComponent(query);
     final response = await ApiClient.get(ApiPath.hifiSearchTrack(encodedQuery));
     return response;
-  }
-
-  Future<Track?> getTrack(int trackId) async {
-    final response = await ApiClient.get(ApiPath.hifiSearchTrack(trackId.toString()));
-    if (response == null) return null;
-    return Track.fromJson(response);
   }
 
   Future<String> getStreamUrl(int trackId) async {

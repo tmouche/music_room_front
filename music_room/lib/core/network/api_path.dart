@@ -31,7 +31,6 @@ class ApiPath {
   static const String hifi = "/hifi";
   static String hifiSearchTrack(String encodedQuery) => '$hifi/search/$encodedQuery';
   static String hifiTrackStream(String trackId) => '$hifi/track/$trackId/stream-url';
-  static String hifiTrackInfo(String trackId) => '$hifi/track/$trackId';
 
   static const String friends = "/friends";
 
