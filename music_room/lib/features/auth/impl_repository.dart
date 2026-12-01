@@ -142,12 +142,15 @@ class AuthRepository {
     }
   }
 
-  Future<void> updateEmail(String newEmail) async {
+  /// Returns the user as the backend now has it: still with the current
+  /// address, which only changes once the link sent to [newEmail] is opened.
+  Future<Map<String, dynamic>?> updateEmail(String newEmail) async {
     try {
-      await ApiClient.patch(
+      final data = await ApiClient.patch(
         ApiPath.userEmailUpdate,
         body: {'new_email': newEmail}
       );
+      return data is Map ? Map<String, dynamic>.from(data) : null;
     } catch (e) {
       // ICI il pourrait avoir un pb de collision il faut donc voir si le back
       // retourne une erreur differente et lancer des Exceptions en concéquence

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/app/theme/texting.dart';
+import 'package:music_room/core/notification/provider.dart';
 import 'package:music_room/core/utils/busy_notifier.dart';
 import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/screens/profile/provider.dart';
@@ -60,16 +61,22 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
   }
 
   Future<void>  _onSaveEmail(String newEmail) async {
-    await _busy.run(
+    final ok = await _busy.run(
       () => ref.read(authProvider.notifier).updateEmail(newEmail),
-      label: 'Update Username',
+      label: 'Update Email',
     );
+    if (ok && mounted) {
+      ref.read(notificationProvider.notifier).success(
+        'Check your inbox',
+        description: 'Confirm $newEmail with the link we sent to it.',
+      );
+    }
   }
 
   Future<void>  _onSavePassword(String currentPassword, String newPassword) async {
     await _busy.run(
       () => ref.read(authProvider.notifier).updatePassword(currentPassword, newPassword),
-      label: 'Update Username',
+      label: 'Update Password',
     );
   }
 

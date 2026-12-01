@@ -54,11 +54,9 @@ class MockAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> updateEmail(String newEmail) async {
+  Future<Map<String, dynamic>?> updateEmail(String newEmail) async {
     await Future.delayed(FakeDb.latency);
-    _db.currentUser
-      ..email = newEmail
-      ..emailConfirmed = false;
+    return _db.currentUser.toJson();
   }
 
   @override

@@ -125,11 +125,11 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(user: user);
   }
 
+  /// Sends a confirmation link to [newEmail]: the address changes only once
+  /// it is opened (then [confirmEmail] reloads the user).
   Future<void>  updateEmail(String newEmail) async {
-    await _repo.updateEmail(newEmail);
-
-    User  user = state.user!.copyWith(email: newEmail, emailConfirmed: false);
-    state = state.copyWith(user: user);
+    final data = await _repo.updateEmail(newEmail);
+    if (data != null) state = state.copyWith(user: _buildUser(data));
   }
 
   Future<void>  updatePassword(String currentPassword, String newPassword) async {
