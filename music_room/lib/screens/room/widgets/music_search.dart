@@ -115,7 +115,7 @@ class _MusicSearchCardState extends ConsumerState<MusicSearchCard> {
   @override
   Widget build(BuildContext context) {
     final busy = ref.watch(roomBusyProvider);
-    final isOwner = ref.watch(roomViewProvider).isCurrentOwner;
+    final canControl = ref.watch(roomViewProvider).canControl;
     return Row(
       spacing: Spacing.sm2,
       children: [
@@ -149,7 +149,7 @@ class _MusicSearchCardState extends ConsumerState<MusicSearchCard> {
                 GlassPopMenu(
                   baseFilled: false,
                   items: [
-                    if (isOwner) GlassPopMenuItem(icon: Icons.play_arrow_outlined, label: 'Play', onTap: busy ? null : _onPlay),
+                    if (canControl) GlassPopMenuItem(icon: Icons.play_arrow_outlined, label: 'Play', onTap: busy ? null : _onPlay),
                     GlassPopMenuItem(icon: Icons.vertical_align_top, label: 'Play Next', onTap: busy ? null : _onPlayNext),
                     GlassPopMenuItem(icon: Icons.vertical_align_bottom, label: 'Play Last', onTap: busy ? null : _onPlayLast),
                   ]

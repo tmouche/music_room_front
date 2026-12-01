@@ -15,6 +15,9 @@ class Room {
     this._status = 0,
     this._currentTrack,
     this._currentItemId,
+    this._myConnectionId,
+    this._delegateConnectionId,
+    this._hasLicense = false,
     DateTime? updatedAt,
   }) : _updatedAt = updatedAt ?? DateTime.now().toUtc();
 
@@ -30,12 +33,22 @@ class Room {
   final Track?          _currentTrack;
   /// Queue entry [currentTrack] came from, sent back with `NextTrack`.
   final String?         _currentItemId;
+  /// This device's connection, from `Welcome`.
+  final String?         _myConnectionId;
+  /// The device playback is delegated to, `null` when the owner controls it.
+  final String?         _delegateConnectionId;
+  /// Whether this user may edit the queue while [isLicensed] is on (owner, or
+  /// accepted invitation), from `Welcome`.
+  final bool            _hasLicense;
   final DateTime?       _updatedAt;
 
   String get id => _id;
   String get name => _name;
   Track? get currentTrack => _currentTrack;
   String? get currentItemId => _currentItemId;
+  String? get myConnectionId => _myConnectionId;
+  String? get delegateConnectionId => _delegateConnectionId;
+  bool get hasLicense => _hasLicense;
   String get owner => _owner;
   List<QueueItem> get queue => _queue;
   List<RoomUser> get listeners => _listeners;
@@ -43,6 +56,20 @@ class Room {
   bool get isLicensed => _isLicensed;
 
   int get people => _listeners.length;
+
+  /// Whether the device of [userId] drives playback, the backend's rule: the
+  /// delegated device when there is one, otherwise any device of the owner.
+  bool isControlledBy(String? userId) {
+    final delegate = _delegateConnectionId;
+    if (delegate != null) return delegate == _myConnectionId;
+    return _owner == userId;
+  }
+
+  /// Whether [userId] may add to, reorder or remove from the queue, the
+  /// backend's rule: anyone without the license mode, otherwise the owner or
+  /// an invited user.
+  bool canEditQueue(String? userId) =>
+      !_isLicensed || _owner == userId || _hasLicense;
 
   factory Room.fromJson(Map<String, dynamic> json) {
     return Room(
@@ -72,6 +99,9 @@ class Room {
     int? status,
     Object? currentTrack = _unset,
     Object? currentItemId = _unset,
+    Object? myConnectionId = _unset,
+    Object? delegateConnectionId = _unset,
+    bool? hasLicense,
     DateTime? updatedAt,
   }) {
     return Room(
@@ -86,6 +116,9 @@ class Room {
       status: status ?? _status,
       currentTrack:  identical(currentTrack, _unset) ? _currentTrack : currentTrack as Track?,
       currentItemId: identical(currentItemId, _unset) ? _currentItemId : currentItemId as String?,
+      myConnectionId: identical(myConnectionId, _unset) ? _myConnectionId : myConnectionId as String?,
+      delegateConnectionId: identical(delegateConnectionId, _unset) ? _delegateConnectionId : delegateConnectionId as String?,
+      hasLicense: hasLicense ?? _hasLicense,
       updatedAt: updatedAt ?? _updatedAt,
     );
   }

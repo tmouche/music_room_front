@@ -52,11 +52,17 @@ class RoomRepository {
     await ApiClient.post(ApiPath.roomsLicenceEnable(roomId));
   }
 
-  Future<void> transferOwnershipRoom(String roomId, String newOwnerId) async {
+  /// Hands playback control to one device ([connectionId]) of [userId].
+  Future<void> delegateRoom(String roomId, String userId, String connectionId) async {
     await ApiClient.post(
-      ApiPath.roomsOwnershipTransfert(roomId),
-      body: {'new_owner_id': newOwnerId}
+      ApiPath.roomsDelegate(roomId),
+      body: {'user_id': userId, 'connection_id': connectionId}
     );
+  }
+
+  /// Gives playback control back to the owner.
+  Future<void> revokeDelegateRoom(String roomId) async {
+    await ApiClient.delete(ApiPath.roomsDelegate(roomId));
   }
 
   Future<List<QueueItem>> getQueue(String roomId) async {

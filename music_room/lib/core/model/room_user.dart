@@ -1,8 +1,16 @@
 class RoomUser {
   final String id;
   final String username;
+  /// The device this entry is: a user connected twice is listed twice.
+  final String? connectionId;
+  final String? deviceName;
 
-  RoomUser({required this.id, required this.username});
+  RoomUser({
+    required this.id,
+    required this.username,
+    this.connectionId,
+    this.deviceName,
+  });
 
   @override
   bool operator ==(Object other) =>

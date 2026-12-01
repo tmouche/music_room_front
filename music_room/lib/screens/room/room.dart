@@ -55,7 +55,7 @@ class _RoomPageState extends ConsumerState<RoomPage>
   Widget  _viewRoom() {
     if (!roomView.isListening(widget.room)) {
       return ViewExtern(room: widget.room);
-    } else if (!roomView.isOwnerOf(widget.room)) {
+    } else if (!roomView.canControl) {
       return ViewListener(room: widget.room);
     }
     return ViewOwner(room: widget.room);

@@ -53,7 +53,7 @@ class _TracksListState extends ConsumerState<TracksList> {
                   Text('${widget.room.queue.length} songs', style: Texting.bodyMedium)
               ],
             ),
-            if (_roomView.isListening(widget.room)) const AddMusicButton()
+            if (_roomView.isListening(widget.room) && _roomView.canEditQueue) const AddMusicButton()
           ]
         ),
         Expanded(

@@ -107,7 +107,10 @@ class MockRoomRepository extends RoomRepository {
   Future<void>  enableLicenceRoom(String roomId) async {}
 
   @override
-  Future<void>  transferOwnershipRoom(String roomId, String newOwnerId) async {}
+  Future<void>  delegateRoom(String roomId, String userId, String connectionId) async {}
+
+  @override
+  Future<void>  revokeDelegateRoom(String roomId) async {}
 
   @override
   Future<List<QueueItem>>  getQueue(String roomId) async => [];

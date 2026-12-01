@@ -16,6 +16,7 @@ class RoomStateEvent extends RoomEvent {
     required this.queue,
     required this.currentTrack,
     required this.currentItemId,
+    required this.isLicensed,
     required this.isPlaying,
     required this.position,
     required this.timestamp,
@@ -24,6 +25,8 @@ class RoomStateEvent extends RoomEvent {
   final List<QueueItem> queue;
   final Track?          currentTrack;
   final String?         currentItemId;
+  /// License mode of the room, `null` if the server did not send it.
+  final bool?           isLicensed;
   final bool            isPlaying;
   final Duration?        position;
   final DateTime        timestamp;
@@ -31,9 +34,23 @@ class RoomStateEvent extends RoomEvent {
 
 
 class UserStateEvent extends RoomEvent {
-  UserStateEvent({required this.listeners, this.ownerId});
+  UserStateEvent({
+    required this.listeners,
+    this.ownerId,
+    this.delegateConnectionId,
+  });
   final List<RoomUser>  listeners;
   final String?         ownerId;
+  /// The device playback is delegated to, `null` when the owner controls it.
+  final String?         delegateConnectionId;
+}
+
+/// First message of every connection: tells the device which one it is.
+class WelcomeEvent extends RoomEvent {
+  WelcomeEvent({required this.connectionId, required this.hasLicense});
+  final String  connectionId;
+  /// Whether this user may edit the queue while the license mode is on.
+  final bool    hasLicense;
 }
 
 class RoomClosedEvent extends RoomEvent {}
@@ -45,6 +62,7 @@ class RoomSocket {
   static const String _eventRoomState = 'RoomState';
   static const String _eventRoomClosed = 'RoomClosed';
   static const String _eventUserState = 'UserState';
+  static const String _eventWelcome = 'Welcome';
   static const String _eventTrackPlay = 'Play';
   static const String _eventTrackPause = 'Pause';
   static const String _eventTrackSeekTo = 'SeekTo';
@@ -108,6 +126,10 @@ class RoomSocket {
         _eventRoomState => _parseRoomState(payload),
         _eventUserState => _parseUserState(payload),
         _eventRoomClosed => RoomClosedEvent(),
+        _eventWelcome => WelcomeEvent(
+          connectionId: payload['connection_id'] as String,
+          hasLicense: payload['has_license'] == true,
+        ),
         _ => null,
       };
       if (event != null) _events.add(event);
@@ -157,6 +179,7 @@ class RoomSocket {
       queue: queue,
       currentTrack: currentTrack,
       currentItemId: payload['current_item_id'] as String?,
+      isLicensed: payload['is_licensed'] as bool?,
       isPlaying: isPlaying,
       position: position,
       timestamp: timestamp,
@@ -168,7 +191,8 @@ class RoomSocket {
     final String?         ownerId = payload['owner']?.toString();
     return UserStateEvent(
       ownerId: ownerId,
-      listeners: listeners
+      listeners: listeners,
+      delegateConnectionId: payload['delegate_connection_id']?.toString(),
     );
   }
 
@@ -193,7 +217,12 @@ class RoomSocket {
         final id = u['user_id']?.toString();
         final username = u['username']?.toString();
         if (id == null || username == null) return null;
-        return RoomUser(id: id, username: username);
+        return RoomUser(
+          id: id,
+          username: username,
+          connectionId: u['connection_id']?.toString(),
+          deviceName: u['device_name']?.toString(),
+        );
       })
       .whereType<RoomUser>()
       .toList();

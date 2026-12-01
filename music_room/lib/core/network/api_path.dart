@@ -26,7 +26,7 @@ class ApiPath {
   static String roomsLicenceDisable(String roomId) => '$rooms/$roomId/disable-license';
   static String roomsLicenceEnable(String roomId) => '$rooms/$roomId/enable-license';
   static String roomsInvite(String roomId, String inviteeId) => '$rooms/$roomId/invite/$inviteeId';
-  static String roomsOwnershipTransfert(String roomId) => '$rooms/$roomId/transfer-ownership';
+  static String roomsDelegate(String roomId) => '$rooms/$roomId/delegate';
   static String roomsWebSocket(String roomId) => '$rooms/$roomId/ws';
 
   static const String hifi = "/hifi";

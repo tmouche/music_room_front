@@ -9,6 +9,7 @@ import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/model/room_user.dart';
 import 'package:music_room/core/model/track.dart';
+import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/core/utils/logger.dart';
 import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/features/auth/state.dart';
@@ -90,9 +91,16 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     state = state.copyWith(currentRoom: state.currentRoom!.copyWith(isLicensed: true));
   }
 
-  Future<void> onPromoteToOwnerRoom(RoomUser listener) async {
-    await _repo.transferOwnershipRoom(state.currentRoom!.id, listener.id);
-    state = state.copyWith(currentRoom: state.currentRoom!.copyWith(owner: listener.id));
+  /// The room's state follows from the UserState the server then sends to
+  /// every device, this one included.
+  Future<void> onDelegateRoom(RoomUser listener) async {
+    final connectionId = listener.connectionId;
+    if (connectionId == null) throw ApiException('This device cannot take control.');
+    await _repo.delegateRoom(state.currentRoom!.id, listener.id, connectionId);
+  }
+
+  Future<void> onRevokeDelegateRoom() async {
+    await _repo.revokeDelegateRoom(state.currentRoom!.id);
   }
 
   Future<void> onPlayNowTrack(Track track) async {
@@ -171,8 +179,8 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     await _repo.joinRoom(roomId);
     _hifi.openSubscription();
     _processStateSubscription = ref.listen(hifiProvider.select((s) => s.processState), (_, processingState) async {
-      final bool  amIRoomOwner = state.currentRoom?.owner == _auth.user?.id;
-      if (processingState == ProcessingState.completed && amIRoomOwner) {
+      final bool  canControl = state.currentRoom?.isControlledBy(_auth.user?.id) ?? false;
+      if (processingState == ProcessingState.completed && canControl) {
         await _skipTrack();
       }
     });
@@ -189,6 +197,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
       await switch (event) {
         RoomStateEvent e => _roomStateWsEvent(e),
         UserStateEvent e => _userStateWsEvent(e),
+        WelcomeEvent e => _welcomeWsEvent(e),
         RoomClosedEvent _ => _closeRoomWsEvent(),
         RoomDisconnectedEvent _ => _disconnectedWsEvent(),
       }.timeout(_wsEventTimeout);
@@ -203,14 +212,14 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
       state.currentRoom!.currentTrack != event.currentTrack 
       && state.currentRoom!.currentTrack?.id != event.currentTrack?.id
     );
-    final bool  amIRoomOwner = state.currentRoom?.owner == _auth.user?.id;
+    final bool  canControl = state.currentRoom?.isControlledBy(_auth.user?.id) ?? false;
     _roomStateWsEventQueueUpdate(event);
     if (hasTrackChanged) {
       await _roomStateWsEventUpdateTrack(event);
     } else if (
       state.currentRoom!.currentTrack == null
       && state.currentRoom!.queue.isNotEmpty
-      && amIRoomOwner
+      && canControl
     ) {
       await _roomStateWsEventStartTrack();
     } else if (
@@ -226,8 +235,24 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     final newRoom = state.currentRoom!.copyWith(
       owner: event.ownerId ?? state.currentRoom!.owner,
       listeners: event.listeners,
+      delegateConnectionId: event.delegateConnectionId,
     );
     state = state.copyWith(currentRoom: newRoom);
+  }
+
+  Future<void>  _welcomeWsEvent(WelcomeEvent event) async {
+    final room = state.currentRoom;
+    // Not an error worth stopping playback for (see _wsEvent): log it only.
+    if (room == null) {
+      logger.warning('Welcome received outside of a room');
+      return;
+    }
+    state = state.copyWith(
+      currentRoom: room.copyWith(
+        myConnectionId: event.connectionId,
+        hasLicense: event.hasLicense,
+      ),
+    );
   }
 
   Future<void>  _closeRoomWsEvent() async {
@@ -245,6 +270,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     final newRoom = state.currentRoom!.copyWith(
       queue: event.queue,
       currentItemId: event.currentItemId,
+      isLicensed: event.isLicensed,
     );
     state = state.copyWith(currentRoom: newRoom);
   }
