@@ -53,14 +53,14 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
     _passwordNewController.addListener(_onFieldChanged);
   }
 
-  Future<void>  _onSaveUsername(String newUsername) async {
-    await _busy.run(
+  Future<bool>  _onSaveUsername(String newUsername) async {
+    return _busy.run(
       () => ref.read(authProvider.notifier).updateUsername(newUsername),
       label: 'Update Username',
     );
   }
 
-  Future<void>  _onSaveEmail(String newEmail) async {
+  Future<bool>  _onSaveEmail(String newEmail) async {
     final ok = await _busy.run(
       () => ref.read(authProvider.notifier).updateEmail(newEmail),
       label: 'Update Email',
@@ -71,31 +71,35 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
         description: 'Confirm $newEmail with the link we sent to it.',
       );
     }
+    return ok;
   }
 
-  Future<void>  _onSavePassword(String currentPassword, String newPassword) async {
-    await _busy.run(
+  Future<bool>  _onSavePassword(String currentPassword, String newPassword) async {
+    return _busy.run(
       () => ref.read(authProvider.notifier).updatePassword(currentPassword, newPassword),
       label: 'Update Password',
     );
   }
 
-  Future<void>  _onSavePrivacy() async {
-    await _busy.run(
+  Future<bool>  _onSavePrivacy() async {
+    return _busy.run(
       () => ref.read(authProvider.notifier).updatePrivacyLevel(privacyLevel),
-      label: 'Updata Privacy Level'
+      label: 'Update Privacy Level'
     );
   }
   
   Future<void>  _onSave() async {
     final String newUsername = _usernameController.text.trim();
     final String newEmail = _emailController.text.trim();
-    final String currentPassword = _passwordNewController.text.trim();
+    final String currentPassword = _passwordCurrentController.text.trim();
     final String newPassword = _passwordNewController.text.trim();
-    if (newUsername != _initialUsername) {await _onSaveUsername(newUsername);}
-    if (newEmail != _initialEmail) {await _onSaveEmail(newEmail);}
-    if (currentPassword.isNotEmpty && newPassword.isNotEmpty) {await _onSavePassword(currentPassword, newPassword);}
-    if (privacyLevel != _initialPrivacy) {await _onSavePrivacy();}
+    var ok = true;
+    if (newUsername != _initialUsername) {ok = await _onSaveUsername(newUsername) && ok;}
+    if (newEmail != _initialEmail) {ok = await _onSaveEmail(newEmail) && ok;}
+    if (currentPassword.isNotEmpty && newPassword.isNotEmpty) {ok = await _onSavePassword(currentPassword, newPassword) && ok;}
+    if (privacyLevel != _initialPrivacy) {ok = await _onSavePrivacy() && ok;}
+    // On a failure, stay open with what was typed: the error is notified.
+    if (ok && mounted) Navigator.of(context).pop();
   }
 
   void  _onFieldChanged() {
@@ -373,7 +377,9 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
                   children: [
                     _buildHeader(),
                     _buildAccount(),
-                    _buildPassword(),
+                    // A Google-only account has no password to change.
+                    if (ref.watch(authProvider.select((s) => s.user?.hasPassword ?? true)))
+                      _buildPassword(),
                     _buildProfilePrivacy()
                   ],
                 )

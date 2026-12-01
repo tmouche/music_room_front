@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/core/notification/provider.dart';
+import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/features/room/provider.dart';
 
 class ScaffoldWithNavBar extends ConsumerStatefulWidget {
@@ -44,6 +45,9 @@ class _ScaffoldWithNavBar extends ConsumerState<ScaffoldWithNavBar> {
         widget._navigationShell.goBranch(indexMyRoom);
       }
       widget._navigationShell.goBranch(indexListenNow);
+    }
+    if (index == indexProfile) {
+      unawaited(ref.read(authProvider.notifier).refreshUser());
     }
     widget._navigationShell.goBranch(index);
   }

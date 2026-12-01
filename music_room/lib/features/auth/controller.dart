@@ -59,6 +59,26 @@ class AuthController extends Notifier<AuthState> {
     await loadUser();
   }
 
+  bool  _isRefreshingUser = false;
+
+  /// Reloads the user without the loading flag, e.g. after an email change
+  /// confirmed from a browser. Errors are only logged: the profile shown stays.
+  Future<void>  refreshUser() async {
+    final token = state.token;
+    if (token == null || _isRefreshingUser) return;
+    _isRefreshingUser = true;
+    try {
+      final data = await _repo.fetchUser();
+      // Logged out meanwhile: setting the user would log back in.
+      if (state.token != token) return;
+      state = state.copyWith(user: _buildUser(Map<String, dynamic>.from(data as Map)));
+    } catch (e) {
+      logger.debug('User refresh failed: $e');
+    } finally {
+      _isRefreshingUser = false;
+    }
+  }
+
   Future<void>  loadUser() async {
     if (state.token == null) {
       logger.error('No token found, Operation impossible');
@@ -83,10 +103,13 @@ class AuthController extends Notifier<AuthState> {
       username: data['username'],
       email: data['email'],
       emailConfirmed: data['email_confirmed'] ?? false,
-      googleId: data['google_id'],
+      googleLinked: data['google_linked'] == true,
+      // Absent (other user's profile, mock): keep the password form shown.
+      hasPassword: data['has_password'] != false,
       favoriteGenres: __parseFavoriteGenres(data['favorite_genres']),
       privacyLevel: data['privacy_level']?.toString() ?? 'Friends',
       premiumUser: data['is_subscribed'] ?? false,
+      endSubscriptionDate: DateTime.tryParse(data['end_subscription_date']?.toString() ?? ''),
     );
   }
 
