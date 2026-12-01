@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/model/room_user.dart';
@@ -30,6 +31,13 @@ class MockRoomRepository extends RoomRepository {
   @override
   Future<List<Room>> refreshRooms() async {
       return await getRooms();
+  }
+
+  @override
+  Future<Room> getRoom(String roomId) async {
+    final room = allRooms.where((room) => room.id == roomId).firstOrNull;
+    if (room == null) throw ApiException('Room not found', 404);
+    return room;
   }
 
   @override

@@ -166,49 +166,112 @@ La musique ne se lance pas lorsque la première est terminée CHECK
 
 
 
+P0 : fonctionnalités cassées
 
-=== A VOIR AVEC LE BACK (bloquant cote front) ===
+1. Le passage au morceau suivant ne marche plus, ni le bouton Skip, ni l'enchaînement automatique.
+- Le backend attend maintenant NextTrack { item_id }, l'identifiant de l'élément de la file en cours de lecture (current_item_id dans RoomState). S'il ne correspond pas, l'événement est ignoré sans erreur (server/src/repositories/rooms.rs:214).
+- Le front envoie seulement timestamp (lib/features/room/socket.dart, sendNext).
+- Résultat : _skipTrack coupe le son localement et rien ne se passe côté serveur.
+- À faire : lire current_item_id dans _parseRoomState, le garder dans la room et l'envoyer avec sendNext. Supprimer aussi timestamp de Play, SeekTo et NextTrack, que le serveur ignore.
 
-- Rooms privees pas vraiment privees
-    - GET /rooms renvoie toutes les rooms sans filtre (room_service::list -> find_all) : une room privee est visible par tout le monde.
-      -> ne renvoyer que les rooms publiques + celles dont le user est owner ou a une invitation acceptee (passer claims.user_id a list).
-    - Le WS /rooms/{id}/ws ne verifie pas l acces (handlers/rooms.rs::ws verifie juste que la room existe) : n importe qui peut rejoindre une room privee.
-      -> appeler room_service::check_read_access(&state.pool, &room, claims.user_id) dans ws avant l upgrade.
-    - Cote front rien a changer : un 403 sur le WS fait echouer le join (notif), et la room disparait de la liste.
+2. La confirmation d'email renvoie une 404.
+ApiPath.userEmailConfirm pointe sur /users/me/confirm-email, alors que la route est maintenant PATCH /auth/confirm-email (lib/core/network/api_path.dart:16).
 
-- Infos d une room sans etre connecte au WS (liste des rooms / vue externe)
-    - Je dois pouvoir voir la musique en cours et la premiere de la queue sans rejoindre la room.
-    - GET /rooms renvoie current_track en simple id (Option<i64>) et pas de queue : le front devrait faire un appel hifi par room pour le titre/cover.
-      -> renvoyer directement current_track en TrackItem (titre, artiste, cover) + next_track (premier element de la queue) dans RoomResponse,
-         comme le fait deja get_room_state_event pour le WS.
-    - GET /rooms/{id}/queue existe mais renvoie les lignes brutes (track_id seulement), donc un appel par room + un appel hifi par track.
+3. « Promote to owner » renvoie une 404.
+- /rooms/{id}/transfer-ownership n'existe plus. Le backend ne transfère plus la propriété de la room : il délègue le contrôle de la lecture à un appareil précis.
+- Les routes sont POST /rooms/{id}/delegate avec {user_id, connection_id}, et DELETE pour reprendre la main.
+- À faire : réécrire onPromoteToOwnerRoom (lib/features/room/controller.dart:93) et son bouton (lib/screens/room/widgets/listeners_list.dart:143).
 
-- Licence
-    - Le front ne sait pas si le user peut editer la queue (invitation acceptee non exposee) -> ajouter un champ can_edit_queue dans la reponse room.
-      En attendant le front laisse les boutons et affiche le 403 MissingLicense.
-    - Impossible de retirer le droit a quelqu un : /invitations/{id}/revoke existe mais aucune route ne liste les invitations envoyees pour une room.
-    - Le RoomState du WS ne contient pas is_licensed -> les autres clients ne voient pas le changement de licence.
+4. Le changement de mot de passe déconnecte l'utilisateur.
+- PATCH /users/me/password révoque toutes les sessions et renvoie de nouveaux access_token et refresh_token.
+- Le front ignore la réponse : à l'expiration de l'access token, le refresh échoue et l'utilisateur est déconnecté.
+- À faire : enregistrer les nouveaux tokens (lib/features/auth/impl_repository.dart, updatePassword).
 
-- Invitations
-    - InvitationResponse ne contient que des ids -> ajouter room_name et inviter_username.
-      Le nom d une room privee n est pas lisible avant d accepter (GET /rooms/{id} -> 403), et le front fait un GET /users/{id} par invitation.
-    - Pareil pour GET /friends (un GET /users/{id} par ami) -> renvoyer le username directement.
+5. La connexion Google échoue toujours.
+Le code fait if (!data) sur une Map, ce qui lève une erreur à l'exécution. Il faut écrire if (data == null).
 
-- Notifications temps reel
-    - Pas de canal par user : le front poll /friends et /me/invitations toutes les 10s.
-      -> soit renvoyer les usernames (voir au dessus) pour alleger le poll, soit un WS /me/ws qui pousse FriendRequest / FriendAccepted / RoomInvitation.
+6. getTrack utilise une route supprimée et n'est plus appelé nulle part.
+/hifi/track/{id} a été retiré. RoomRepository.getTrack appelle /hifi/search/{id} et parse mal la réponse. À supprimer avec onGetTrack et ApiPath.hifiTrackInfo.
 
-- Playback
-    - played_at est le timestamp envoye par le client (Play / SeekTo / NextTrack) -> decalage d horloge entre appareils.
-      -> utiliser Utc::now() cote serveur dans update_playback_play / update_playback_seek, le client n aurait plus a envoyer de timestamp.
-    - Le check owner du WS est fige a la connexion (owner_id dans handle_socket) : apres un transfert d ownership le nouvel owner doit se reconnecter pour controler la lecture.
+P1 : comportement incorrect ou désynchronisé
 
-- Email
-    - PATCH /users/me/confirm-email est derriere le middleware d auth alors que le token suffit -> si le user n est pas connecte dans l app au clic sur le lien, ca echoue.
-    - Les liens des mails sont en musicroom:// (mobile uniquement). Pour le web il faudrait un lien http vers le front (variable FRONT_URL dans services/email.rs).
-    - SMTP_HOST=mailhog en local : les mails arrivent dans MailHog (http://localhost:8025), pas dans une vraie boite.
+7. Le front ne sait pas quel appareil contrôle la lecture.
+- Le serveur n'accepte Play, Pause, SeekTo et NextTrack que de l'appareil délégué s'il y en a un, sinon du propriétaire (can_control). Les autres sont ignorés sans erreur.
+- Le front se base sur owner == myId partout (amIRoomOwner, isCurrentOwner).
+- À faire :
+  - Lire le message Welcome (connection_id, has_license), envoyé en premier sur chaque connexion et aujourd'hui ignoré.
+  - Lire delegate_user_id et delegate_connection_id dans UserState.
+  - Calculer canControl : delegate_connection_id == myConnectionId, ou owner == myId quand il n'y a pas de délégué.
 
-- Google login (cote config)
-    - Creer un client OAuth Android dans le projet Google Cloud du back : package com.example.music_room + SHA-1 du keystore de debug de chaque machine.
-    - Cote front il reste : appeler GoogleSignIn.instance.initialize(serverClientId: GOOGLE_CLIENT_ID) et corriger le "if (!data)" dans AuthRepository.loginGoogle.
-    - Web : authenticate() n existe pas en v7, il faut le bouton renderButton de google_sign_in_web + origine autorisee dans la console.
+8. Un même morceau ajouté deux fois de suite ne se relance pas.
+Le front détecte un changement de morceau en comparant les identifiants de piste (_roomStateWsEvent). Il faut comparer current_item_id.
+
+9. Le mode licence n'est pas synchronisé et le bouton Add est trompeur.
+- RoomState.is_licensed est envoyé à tout le monde, mais le front ne met à jour la licence que localement chez le propriétaire.
+- Un utilisateur sans licence voit le bouton Add et reçoit une 403.
+- À faire : rendre la file modifiable seulement si !is_licensed || has_license, et désactiver Add sinon.
+
+10. Le changement d'email affiche une adresse qui n'est pas encore active.
+PATCH /users/me/email ne change plus l'adresse : il envoie un lien de confirmation à la nouvelle. Le front affiche déjà la nouvelle adresse (AuthController.updateEmail). Il faut garder l'ancienne et afficher « lien envoyé à X ».
+
+11. Les erreurs WebSocket sont ignorées.
+- Le serveur envoie Error { message } avant de fermer, par exemple quand on rejoint une room privée sans invitation.
+- Le front ignore ce type de message et affiche « Connection to the room lost ».
+- À faire : afficher message.
+
+12. Pas de reconnexion automatique.
+- Le serveur garde la room 30 s quand le propriétaire perd la connexion (DEFAULT_OWNER_GRACE), le temps qu'il revienne.
+- Le front quitte la room dès la première déconnexion (_disconnectedWsEvent).
+- À faire : retenter la connexion quelques fois avant d'abandonner, et repartir de zéro pour version à la reconnexion.
+
+13. Le calcul de position dépend de l'horloge du téléphone.
+_eventLivePosition compare DateTime.now() du téléphone à l'horloge du serveur. Le serveur envoie server_time dans Welcome et RoomState pour estimer l'écart. Avec quelques secondes de décalage, la lecture n'est pas synchronisée entre appareils.
+
+14. Un utilisateur connecté sur deux appareils apparaît deux fois.
+user_list contient une entrée par connexion. Il faut regrouper par user_id pour l'affichage tout en gardant connection_id pour la délégation.
+
+15. Le modèle User est dépassé.
+- google_id n'est plus renvoyé, donc googleId est toujours null.
+- Les nouveaux champs sont google_linked, has_password et end_subscription_date.
+- Avec has_password == false (compte Google uniquement), il faut masquer le changement de mot de passe.
+
+P2 : nouvelles fonctionnalités du backend
+
+┌──────────────────────────────────────────┬────────────────────────────────────────┬──────────────────────────┐
+│              Fonctionnalité              │                Backend                 │          Front           │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Morceau en cours dans la liste des rooms │ RoomResponse.now_playing               │ ignoré par Room.fromJson │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Fermer une room (propriétaire)           │ DELETE /rooms/{id}                     │ absent                   │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Annuler une invitation                   │ POST /invitations/{id}/revoke          │ absent                   │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Lier un compte Google                    │ POST /users/me/google                  │ absent                   │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Google sur le web                        │ supporté via le bouton Google          │ bloqué par kIsWeb        │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Deep link de réinitialisation du mot de  │ musicroom://reset-password?token=      │ seul confirm-email est   │
+│ passe                                    │                                        │ géré                     │
+├──────────────────────────────────────────┼────────────────────────────────────────┼──────────────────────────┤
+│ Pagination des rooms                     │ ?limit=&offset= (50 par défaut, 100    │ non utilisée             │
+│                                          │ max)                                   │                          │
+└──────────────────────────────────────────┴────────────────────────────────────────┴──────────────────────────┘
+
+P3 : nettoyage et performance
+
+16. Requêtes en trop sur les amis et les invitations.
+- /friends renvoie maintenant friend_id et username, et /me/invitations renvoie inviter_username et room_name.
+- Le front refait un GET /users/{id} par élément, et le polling tourne toutes les 10 s. Avec 10 amis, ça fait 10 requêtes de trop toutes les 10 s.
+- À faire : utiliser ces champs directement (friend/impl_repository.dart, inbox/impl_repository.dart) et afficher room_name dans l'inbox.
+
+17. Les genres favoris modifient l'état avant la réponse du serveur.
+music_taste_modal.dart:26 modifie directement la liste de l'état. Si la requête échoue, l'affichage reste faux. Il faut travailler sur une copie.
+
+18. Le reorder peut entrer en conflit.
+Il peut renvoyer 409 (QueuePositionTaken) si deux personnes réordonnent en même temps. Il faut recharger la file dans ce cas.
+
+19. Déclenchement redondant de la lecture.
+Le backend démarre lui-même la lecture quand on ajoute un morceau dans une room vide. _roomStateWsEventStartTrack, qui envoie NextTrack dans ce cas, n'est plus utile et risque un double déclenchement.
+
+20. Si /users/me renvoie 401 ou 404, fetchUser appelle logout('').
+Cet appel envoie un refresh token vide et échoue. Il suffit de vider la session locale.

@@ -20,6 +20,13 @@ class RoomRepository {
     return await getRooms();
   }
 
+  /// Fails with the backend's reason (room closed, not invited...) when the
+  /// caller may not open the room: the WebSocket upgrade cannot carry it.
+  Future<Room> getRoom(String roomId) async {
+    final response = await ApiClient.get(ApiPath.roomsGet(roomId));
+    return Room.fromJson(response);
+  }
+
   Future<Room> createRoom() async {
     final response = await ApiClient.post(ApiPath.rooms);
     return Room.fromJson(response);

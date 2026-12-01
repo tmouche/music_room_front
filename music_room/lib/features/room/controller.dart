@@ -313,6 +313,8 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void> _joinRoom(Room room) async {
+    // Same access rule as the WebSocket, but its errors carry a message.
+    await _repo.getRoom(room.id);
     await _connectToRoom(room.id);
     state = state.copyWith(
       currentRoom: room,

@@ -19,6 +19,7 @@ class ApiPath {
   static String usersGet(String userId) => '$users/$userId';
 
   static const String rooms = '/rooms';
+  static String roomsGet(String roomId) => '$rooms/$roomId';
   static String roomsTrackManage(String roomId) => '$rooms/$roomId/queue';
   static String roomsPrivatize(String roomId) => '$rooms/$roomId/privatize';
   static String roomsPublish(String roomId) => '$rooms/$roomId/publish';
