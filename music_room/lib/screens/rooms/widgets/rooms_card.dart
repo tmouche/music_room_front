@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +31,18 @@ class _RoomCardState extends ConsumerState<RoomCard> {
     context.pushReplacement('/rooms/${widget.room.id}', extra: widget.room);
   }
 
+  Widget  _buildCover(String imageUrl) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return TextButton(
@@ -53,16 +66,10 @@ class _RoomCardState extends ConsumerState<RoomCard> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           spacing: Spacing.sm,
           children: [
-            Text(widget.room.name, style: Texting.titleMedium),
-            Row(
-              spacing: Spacing.sm,
-              children: [
-                Icon(Icons.people_outline, color: Coloring.onSurface, size: 18,),
-                Text('${widget.room.people} listening', style: Texting.bodyMediumAccent,)
-              ],
-            ),
+            Text(widget.room.name, style: Texting.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(Spacing.md),
@@ -70,12 +77,22 @@ class _RoomCardState extends ConsumerState<RoomCard> {
                 borderRadius: BorderRadius.circular(12),
                 color: Colors.black.withAlpha(150)
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Spacing.xs,
-                children: [Text('NOW PLAYING', style: Texting.bodyMiddle),
-                Text(widget.room.currentTrack?.title ?? '...', style: Texting.titleMiddle),
-                Text(widget.room.currentTrack?.artist ?? 'The owner is choosing..', style: Texting.bodyMedium,),]
+              child: Row(
+                spacing: Spacing.sm,
+                children: [
+                  if (widget.room.nowPlaying?.imageUrl != null) _buildCover(widget.room.nowPlaying!.imageUrl!),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Spacing.xs,
+                      children: [
+                        Text('NOW PLAYING', style: Texting.bodyMiddle),
+                        Text(widget.room.nowPlaying?.title ?? '...', style: Texting.titleMiddle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(widget.room.nowPlaying?.artist ?? 'The owner is choosing..', style: Texting.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             )
           ],

@@ -14,6 +14,7 @@ class Room {
     this._queue = const [],
     this._status = 0,
     this._currentTrack,
+    this._nowPlaying,
     this._currentItemId,
     this._myConnectionId,
     this._delegateConnectionId,
@@ -31,6 +32,7 @@ class Room {
   final List<QueueItem> _queue;
   final int             _status;
   final Track?          _currentTrack;
+  final Track?          _nowPlaying;
   final String?         _currentItemId;
   final String?         _myConnectionId;
   final String?         _delegateConnectionId;
@@ -40,6 +42,7 @@ class Room {
   String get id => _id;
   String get name => _name;
   Track? get currentTrack => _currentTrack;
+  Track? get nowPlaying => _nowPlaying;
   String? get currentItemId => _currentItemId;
   String? get myConnectionId => _myConnectionId;
   String? get delegateConnectionId => _delegateConnectionId;
@@ -80,6 +83,9 @@ class Room {
       positionAtLastSync: Duration(
         milliseconds: (json['current_position']?.toDouble() ?? 0.0).toInt(),
       ),
+      nowPlaying: json['now_playing'] is Map
+        ? Track.fromJson(Map<String, dynamic>.from(json['now_playing']))
+        : null,
     );
   }
 
@@ -96,6 +102,7 @@ class Room {
     List<QueueItem>? queue,
     int? status,
     Object? currentTrack = _unset,
+    Object? nowPlaying = _unset,
     Object? currentItemId = _unset,
     Object? myConnectionId = _unset,
     Object? delegateConnectionId = _unset,
@@ -113,6 +120,7 @@ class Room {
       queue: queue ?? _queue,
       status: status ?? _status,
       currentTrack:  identical(currentTrack, _unset) ? _currentTrack : currentTrack as Track?,
+      nowPlaying: identical(nowPlaying, _unset) ? _nowPlaying : nowPlaying as Track?,
       currentItemId: identical(currentItemId, _unset) ? _currentItemId : currentItemId as String?,
       myConnectionId: identical(myConnectionId, _unset) ? _myConnectionId : myConnectionId as String?,
       delegateConnectionId: identical(delegateConnectionId, _unset) ? _delegateConnectionId : delegateConnectionId as String?,
