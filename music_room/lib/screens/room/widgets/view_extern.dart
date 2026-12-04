@@ -9,7 +9,6 @@ import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/utils/busy_notifier.dart';
 import 'package:music_room/features/room/provider.dart';
 import 'package:music_room/screens/room/provider.dart';
-import 'package:music_room/screens/room/widgets/next_track_card.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ViewExtern extends ConsumerStatefulWidget {
@@ -72,10 +71,11 @@ class _ViewExternState extends ConsumerState<ViewExtern> {
             Expanded(
               child: Column(
                 spacing: Spacing.md,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  NextTrackCard(room: widget.room),
-                  Expanded(
+                  SizedBox(
+                    height: 60,
                     child: Container(
                     decoration: BoxDecoration(
                       color: Coloring.onSurface,

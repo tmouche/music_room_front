@@ -8,6 +8,7 @@ import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/app/theme/texting.dart';
 import 'package:music_room/core/model/room.dart';
+import 'package:music_room/core/model/track.dart';
 import 'package:music_room/screens/room/provider.dart';
 import 'package:music_room/screens/room/widgets/listeners_list.dart';
 import 'package:music_room/screens/room/widgets/tracks_list.dart';
@@ -41,6 +42,10 @@ class _RoomCoverState extends ConsumerState<RoomCover> with SingleTickerProvider
   );
 
   RoomView get roomView => ref.watch(roomViewProvider);
+
+  Track? get _track => roomView.isListening(widget.room)
+    ? widget.room.currentTrack
+    : widget.room.nowPlaying;
 
   @override
   void dispose() {
@@ -89,12 +94,12 @@ class _RoomCoverState extends ConsumerState<RoomCover> with SingleTickerProvider
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          widget.room.currentTrack?.title ?? 'Owner is choosing...',
+          _track?.title ?? 'Owner is choosing...',
           style: Texting.titleMedium,
           overflow: TextOverflow.ellipsis,
         ),
         Text(
-          widget.room.currentTrack?.artist ?? '...',
+          _track?.artist ?? '...',
           style: Texting.bodyLarge,
           overflow: TextOverflow.ellipsis,
         ),
@@ -194,9 +199,9 @@ class _RoomCoverState extends ConsumerState<RoomCover> with SingleTickerProvider
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
-                                    child: widget.room.currentTrack?.imageUrl != null
+                                    child: _track?.imageUrl != null
                                         ? CachedNetworkImage(
-                                            imageUrl: widget.room.currentTrack!.imageUrl!,
+                                            imageUrl: _track!.imageUrl!,
                                             fit: BoxFit.cover,
                                           )
                                         : Container(

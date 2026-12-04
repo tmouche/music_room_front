@@ -5,6 +5,7 @@ import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/notification/provider.dart';
+import 'package:music_room/core/utils/logger.dart';
 import 'package:music_room/features/cover_palette/provider.dart';
 import 'package:music_room/features/hifi/provider.dart';
 import 'package:music_room/features/room/provider.dart';
@@ -30,7 +31,24 @@ class RoomPage extends ConsumerStatefulWidget {
 class _RoomPageState extends ConsumerState<RoomPage>
   with SingleTickerProviderStateMixin {
   double audioVolume = 0;
+  Room? _freshRoom;
   RoomView get roomView => ref.watch(roomViewProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadRoom();
+  }
+
+  Future<void>  _reloadRoom() async {
+    if (ref.read(roomProvider).currentRoom?.id == widget.room.id) return;
+    try {
+      final room = await ref.read(roomRepositoryProvider).getRoom(widget.room.id);
+      if (mounted) setState(() => _freshRoom = room);
+    } catch (e) {
+      logger.debug('Room reload failed: $e');
+    }
+  }
 
   Future<void>  _roomClosedCallback(String? message) async {
     if (message == null) return;
@@ -72,7 +90,7 @@ class _RoomPageState extends ConsumerState<RoomPage>
     ref.listen(roomProvider.select((s) => s.roomClosedMessage), (_, message) => _roomClosedCallback(message));
     ref.listen(hifiProvider.select((s) => s.playerErrorMessage), (_, message) => _playerErrorCallback(message));
     final currentRoom = ref.watch(roomProvider.select((s) => s.currentRoom));
-    final room = currentRoom?.id == widget.room.id ? currentRoom! : widget.room;
+    final room = currentRoom?.id == widget.room.id ? currentRoom! : (_freshRoom ?? widget.room);
     return Scaffold(
       backgroundColor: Coloring.surfacePrimary,
       body: SafeArea(
