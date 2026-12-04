@@ -50,10 +50,15 @@ class InboxController extends Notifier<InboxState> with WidgetsBindingObserver {
     }));
   }
 
+  /// Accepts, then joins the room (leaving the current one, as joining any
+  /// room does).
   Future<void>  acceptInvitation(Invitation invitation) async {
     await _repo.acceptInvitation(invitation.id);
     _removeInvitation(invitation);
-    await ref.read(roomProvider.notifier).onRefreshRoom();
+    final rooms = ref.read(roomProvider.notifier);
+    await rooms.onRefreshRoom();
+    final room = await ref.read(roomRepositoryProvider).getRoom(invitation.roomId);
+    await rooms.onJoinRoom(room);
   }
 
   Future<void>  rejectInvitation(Invitation invitation) async {
@@ -87,7 +92,7 @@ class InboxController extends Notifier<InboxState> with WidgetsBindingObserver {
   void  _notifyInvitation(Invitation invitation) {
     _notification.hint(
       'Room invitation',
-      description: '${invitation.inviterUsername ?? 'Someone'} invited you to a room.',
+      description: '${invitation.inviterUsername ?? 'Someone'} invited you to ${invitation.roomName ?? 'a room'}.',
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/app/theme/texting.dart';
@@ -18,11 +19,13 @@ class InvitationCard extends ConsumerWidget {
 
   final Invitation _invitation;
 
-  Future<void>  _onAccept(WidgetRef ref) async {
-    await _busy(ref).run(
+  /// Like the room's Join button: joined, the room shows in My Room.
+  Future<void>  _onAccept(BuildContext context, WidgetRef ref) async {
+    final ok = await _busy(ref).run(
       () => _inbox(ref).acceptInvitation(_invitation),
       label: 'Accept Invitation',
     );
+    if (ok && context.mounted) context.go('/myRoom');
   }
 
   Future<void>  _onReject(WidgetRef ref) async {
@@ -55,7 +58,7 @@ class InvitationCard extends ConsumerWidget {
             ),
           ),
           IconButton(
-            onPressed: busy ? null : () => _onAccept(ref),
+            onPressed: busy ? null : () => _onAccept(context, ref),
             icon: Icon(Icons.check, color: Coloring.onSurface),
           ),
           IconButton(
