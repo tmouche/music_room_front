@@ -57,14 +57,13 @@ class _ListenersListState extends ConsumerState<ListenersList> {
           child: SingleChildScrollView(
             child: Column(
               spacing: Spacing.md,
-              children: widget.room.listeners.map(
-                (toElement) => ListenerCard(
-                  listener: toElement,
-                  isOwner: toElement.id == widget.room.owner,
+              children: widget.room.listenersByUser.map(
+                (devices) => ListenerCard(
+                  devices: devices,
+                  isOwner: devices.first.id == widget.room.owner,
                   amIOwner: roomView.isOwnerOf(widget.room),
-                  isMe: toElement.id == myId,
-                  isDelegate: toElement.connectionId != null
-                    && toElement.connectionId == widget.room.delegateConnectionId,
+                  isMe: devices.first.id == myId,
+                  delegateConnectionId: widget.room.delegateConnectionId,
                 )
               ).toList(),
             )
@@ -122,19 +121,20 @@ class InviteButton extends StatelessWidget {
 class ListenerCard extends ConsumerStatefulWidget {
   const ListenerCard({
     super.key,
-    required this._listener,
+    required this._devices,
     required this._isOwner,
     required this._amIOwner,
     required this._isMe,
-    required this._isDelegate,
+    required this._delegateConnectionId,
   });
 
-  final RoomUser _listener;
+  /// The devices of one user: a user connected twice is shown once.
+  final List<RoomUser> _devices;
   final bool     _isOwner;
   final bool     _amIOwner;
   final bool     _isMe;
-  /// This entry is the device playback is delegated to.
-  final bool     _isDelegate;
+  /// The device playback is delegated to, if any.
+  final String?  _delegateConnectionId;
 
   @override
   ConsumerState<ListenerCard> createState() => _ListenerCardState();
@@ -143,9 +143,26 @@ class ListenerCard extends ConsumerStatefulWidget {
 class _ListenerCardState extends ConsumerState<ListenerCard> {
   BusyNotifier get _busy => ref.read(roomBusyProvider.notifier); 
 
-  Future<void>  _onGiveControl() async {
+  RoomUser get _user => widget._devices.first;
+
+  /// One of this user's devices has playback control.
+  bool get _isDelegate => widget._devices.any(
+    (device) => device.connectionId != null
+      && device.connectionId == widget._delegateConnectionId,
+  );
+
+  /// Control goes to one device: the owner picks which.
+  List<RoomUser> get _controllableDevices =>
+    widget._devices.where((device) => device.connectionId != null).toList();
+
+  String? get _deviceNames {
+    final names = widget._devices.map((device) => device.deviceName).whereType<String>();
+    return names.isEmpty ? null : names.join(' · ');
+  }
+
+  Future<void>  _onGiveControl(RoomUser device) async {
     await _busy.run(
-      () => ref.read(roomProvider.notifier).onDelegateRoom(widget._listener),
+      () => ref.read(roomProvider.notifier).onDelegateRoom(device),
       label: 'Give control'
     );
   }
@@ -160,7 +177,7 @@ class _ListenerCardState extends ConsumerState<ListenerCard> {
   Future<void>  _onAskForProfile() async {
     User? user;
     user = await _busy.fetch(
-      () => ref.read(authProvider.notifier).getUser(widget._listener.id),
+      () => ref.read(authProvider.notifier).getUser(_user.id),
     );
     if (mounted && user != null) {
       context.push('/users/${user.id}', extra: user);
@@ -172,8 +189,11 @@ class _ListenerCardState extends ConsumerState<ListenerCard> {
     return SizedBox(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: Spacing.sm,
         children: [
-          Row(
+          // Takes what the icons on the right leave: long names are cut.
+          Expanded(
+            child: Row(
             spacing: Spacing.sm,
             children: [
                 Container(
@@ -186,28 +206,37 @@ class _ListenerCardState extends ConsumerState<ListenerCard> {
                   ),
                   child: Icon(CupertinoIcons.headphones, color: Colors.white.withValues(alpha: 0.5)),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget._listener.username, style: Texting.titleMiddle),
-                    if (widget._listener.deviceName != null)
-                      Text(widget._listener.deviceName!, style: Texting.bodyMedium),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_user.username, style: Texting.titleMiddle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      if (_deviceNames != null)
+                        Text(_deviceNames!, style: Texting.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
                 ),
               ],
             ),
+          ),
             Row(
               spacing: Spacing.sm,
               children: [
-                if (widget._isDelegate) Icon(CupertinoIcons.play_circle, color: Coloring.onSurface),
+                if (_isDelegate) Icon(CupertinoIcons.play_circle, color: Coloring.onSurface),
                 if (widget._isOwner) Icon(CupertinoIcons.sparkles, color: Coloring.onSurface),
                 if (!widget._isMe) GlassPopMenu(
                   baseFilled: false,
                   items: [
-                    if (widget._amIOwner && widget._isDelegate)
+                    if (widget._amIOwner && _isDelegate)
                       GlassPopMenuItem(icon: CupertinoIcons.arrow_uturn_left, label: 'Take back control', onTap: _onTakeBackControl)
-                    else if (widget._amIOwner && !widget._isOwner && widget._listener.connectionId != null)
-                      GlassPopMenuItem(icon: CupertinoIcons.play_circle, label: 'Give control', onTap: _onGiveControl),
+                    else if (widget._amIOwner && !widget._isOwner)
+                      ..._controllableDevices.map((device) => GlassPopMenuItem(
+                        icon: CupertinoIcons.play_circle,
+                        label: _controllableDevices.length == 1
+                          ? 'Give control'
+                          : 'Give control — ${device.deviceName ?? 'Unknown device'}',
+                        onTap: () => _onGiveControl(device),
+                      )),
                     GlassPopMenuItem(icon: CupertinoIcons.person, label: 'Profile', onTap: _onAskForProfile),
                   ],
                 ),                    

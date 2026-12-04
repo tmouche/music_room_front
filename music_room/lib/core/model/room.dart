@@ -55,7 +55,17 @@ class Room {
   bool get isPublic => _isPublic;
   bool get isLicensed => _isLicensed;
 
-  int get people => _listeners.length;
+  /// People, not devices: the server lists a user once per connected device.
+  int get people => _listeners.map((listener) => listener.id).toSet().length;
+
+  /// The devices of each user, in the order the server lists them.
+  List<List<RoomUser>> get listenersByUser {
+    final byUser = <String, List<RoomUser>>{};
+    for (final device in _listeners) {
+      byUser.putIfAbsent(device.id, () => []).add(device);
+    }
+    return byUser.values.toList();
+  }
 
   /// Whether the device of [userId] drives playback, the backend's rule: the
   /// delegated device when there is one, otherwise any device of the owner.
