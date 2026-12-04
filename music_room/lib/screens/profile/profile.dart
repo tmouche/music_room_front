@@ -87,12 +87,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             spacing: Spacing.md,
             children: [
               UserLogo(size: 65),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(authState.user!.username, style: Texting.titleMedium),
-                  Text(authState.user!.email!, style: Texting.bodyMedium),
-                ],
+              // Takes what the logo leaves: a long name or email is cut.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(authState.user!.username, style: Texting.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(authState.user!.email!, style: Texting.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
               )
             ],
           ),

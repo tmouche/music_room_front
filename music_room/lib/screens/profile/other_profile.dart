@@ -81,10 +81,14 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
           iconSize: 30,
           boxPadding: 5,
         ),
-        Text(
-          '@${widget.user.username}',
-          style: Texting.titleMiddle.copyWith(color: Coloring.onSurfaceVarient),
-          overflow: TextOverflow.ellipsis,
+        // Bounded, so that the ellipsis applies to a long name.
+        Flexible(
+          child: Text(
+            '@${widget.user.username}',
+            style: Texting.titleMiddle.copyWith(color: Coloring.onSurfaceVarient),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         )
       ],
     );
@@ -162,12 +166,16 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
             spacing: Spacing.md,
             children: [
               UserLogo(size: 65),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.user.username, style: Texting.titleMedium),
-                  if (widget.user.email != null) Text(widget.user.email!, style: Texting.bodyMedium),
-                ],)
+              // Takes what the logo leaves: a long name or email is cut.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.user.username, style: Texting.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (widget.user.email != null) Text(widget.user.email!, style: Texting.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              )
             ],
           ),
           Row(
