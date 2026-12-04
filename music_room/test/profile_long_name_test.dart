@@ -28,7 +28,6 @@ class _LongNameAuthRepository extends AuthRepository {
       };
 }
 
-/// No friends, answered at once (the mock's latency leaves a timer pending).
 class _NoFriendsRepository extends FriendRepository {
   @override
   Future<List<Friend>> getFriends(String myId) async => [];
@@ -50,10 +49,6 @@ void main() {
 
   tearDown(() => container.dispose());
 
-  /// Renders [page] at a phone width and returns the layout errors raised by
-  /// [file]. Only that file is looked at: the test font draws every letter as
-  /// a full square, far wider than the app's, so other titles overflow in
-  /// tests only.
   Future<List<String>> overflowsIn(WidgetTester tester, Widget page, String file) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;

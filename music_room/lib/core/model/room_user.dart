@@ -1,7 +1,6 @@
 class RoomUser {
   final String id;
   final String username;
-  /// The device this entry is: a user connected twice is listed twice.
   final String? connectionId;
   final String? deviceName;
 

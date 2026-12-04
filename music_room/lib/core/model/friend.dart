@@ -22,7 +22,6 @@ class Friend {
   factory Friend.fromJson(Map<String, dynamic> json, String? currentUserId) {
     final String u1 = json['user_id_1']?.toString() ?? '';
     final String u2 = json['user_id_2']?.toString() ?? '';
-    // Sent by the backend; worked out from the pair for older data (mock).
     final String resolvedFriendId =
       json['friend_id']?.toString() ?? ((u1 == currentUserId) ? u2 : u1);
 

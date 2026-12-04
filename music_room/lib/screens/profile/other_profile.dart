@@ -81,7 +81,6 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
           iconSize: 30,
           boxPadding: 5,
         ),
-        // Bounded, so that the ellipsis applies to a long name.
         Flexible(
           child: Text(
             '@${widget.user.username}',
@@ -166,7 +165,6 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
             spacing: Spacing.md,
             children: [
               UserLogo(size: 65),
-              // Takes what the logo leaves: a long name or email is cut.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

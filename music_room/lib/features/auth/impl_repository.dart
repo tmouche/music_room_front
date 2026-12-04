@@ -10,9 +10,6 @@ class AuthRepository {
 
   static Future<void>? _googleInit;
 
-  /// Initializes Google sign-in once, with the `GOOGLE_CLIENT_ID` dart-define
-  /// as the server client ID: the ID tokens are issued for it, the audience
-  /// the backend expects.
   static Future<void> _ensureGoogleInitialized() async {
     const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
     if (clientId.isEmpty) {
@@ -142,8 +139,6 @@ class AuthRepository {
     }
   }
 
-  /// Returns the user as the backend now has it: still with the current
-  /// address, which only changes once the link sent to [newEmail] is opened.
   Future<Map<String, dynamic>?> updateEmail(String newEmail) async {
     try {
       final data = await ApiClient.patch(
@@ -159,8 +154,6 @@ class AuthRepository {
     }
   }
 
-  /// Returns the tokens of the new session: the backend revokes every
-  /// session, this one included, when the password changes.
   Future<Map<String, dynamic>?> updatePassword(String currentPassword, String newPassword) async {
     try {
       final data = await ApiClient.patch(

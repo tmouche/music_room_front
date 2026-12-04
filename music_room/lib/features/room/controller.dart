@@ -35,7 +35,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   StreamSubscription? _wsSubscription;
   ProviderSubscription? _processStateSubscription;
   static const Duration _wsEventTimeout = Duration(seconds: 15);
-  /// About the 30 s the server keeps a room whose owner went away.
   static const List<Duration> _reconnectDelays = [
     Duration(seconds: 1),
     Duration(seconds: 2),
@@ -43,8 +42,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     Duration(seconds: 8),
     Duration(seconds: 15),
   ];
-  /// Changes on every join and leave: a reconnection started for an older
-  /// one gives up.
   int   _roomGeneration = 0;
   int?  _reconnectingGeneration;
 
@@ -105,8 +102,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     state = state.copyWith(currentRoom: state.currentRoom!.copyWith(isLicensed: true));
   }
 
-  /// The room's state follows from the UserState the server then sends to
-  /// every device, this one included.
   Future<void> onDelegateRoom(RoomUser listener) async {
     final connectionId = listener.connectionId;
     if (connectionId == null) throw ApiException('This device cannot take control.');
@@ -184,9 +179,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<void> _connectToRoom(String roomId) async {
     await _disconnectFromRoom(roomId);
-    // Not authProvider's token: that one is the login's, expired after 15
-    // minutes. The interceptor keeps the refreshed one in SessionStorage, and
-    // the GET /rooms/{id} of _joinRoom has just refreshed it if needed.
     final token = await SessionStorage.getAccessToken();
     if (token == null) return ;
     await _socket.connect(roomId, token);
@@ -259,7 +251,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<void>  _welcomeWsEvent(WelcomeEvent event) async {
     final room = state.currentRoom;
-    // Not an error worth stopping playback for (see _wsEvent): log it only.
     if (room == null) {
       logger.warning('Welcome received outside of a room');
       return;
@@ -277,12 +268,9 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     await _leaveRoom();
   }
 
-  /// The connection dropped without us closing it: stay in the room (the
-  /// audio does not depend on it) and try to come back.
   Future<void>  _disconnectedWsEvent() async {
     final room = state.currentRoom;
     if (room == null || _reconnectingGeneration == _roomGeneration) return;
-    // Apart from _wsEvent, which gives an event 15 s at most.
     unawaited(_reconnect(room.id));
   }
 
@@ -297,8 +285,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
         await Future.delayed(delay);
         if (!stillHere()) return;
         try {
-          // Refreshes the access token if needed, and tells a room that is
-          // gone (404) or closed to us (403) from a network still down.
           await _repo.getRoom(roomId);
         } on ApiException catch (e) {
           if (e.statusCode == 403 || e.statusCode == 404) {
@@ -321,7 +307,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
           await _socket.disconnect();
           return;
         }
-        // Welcome, UserState and RoomState follow and resync the room.
         notification.success('Reconnected');
         return;
       }
@@ -379,7 +364,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   Duration? _eventLivePosition(RoomStateEvent event) {
     if (event.position == null) return null;
     if (!event.isPlaying) return event.position;
-    // The server's clock: the device's may be off by seconds.
     return _socket.clock.livePosition(event.position!, event.timestamp);
   }
 
@@ -411,7 +395,6 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<void> _joinRoom(Room room) async {
     _roomGeneration++;
-    // Same access rule as the WebSocket, but its errors carry a message.
     await _repo.getRoom(room.id);
     await _connectToRoom(room.id);
     state = state.copyWith(
@@ -438,12 +421,42 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<void> _reorderTrack(int oldIndex, int newIndex) async {
     if (oldIndex == newIndex) return ;
-    final List<QueueItem> newQueue = List.of(state.currentRoom!.queue);
+    final String          roomId = state.currentRoom!.id;
+    final List<QueueItem> previousQueue = state.currentRoom!.queue;
+    final List<QueueItem> newQueue = List.of(previousQueue);
     final QueueItem       item = newQueue.removeAt(oldIndex);
     newQueue.insert(newIndex, item);
-    await _repo.reorderTrack(state.currentRoom!.id, item.id, _positionBetweenNeighbours(newQueue, newIndex));
-    final newRoom = state.currentRoom!.copyWith(queue: newQueue);
-    state = state.copyWith(currentRoom: newRoom);
+    final double          newPosition = _positionBetweenNeighbours(newQueue, newIndex);
+    newQueue[newIndex] = QueueItem(
+      id: item.id,
+      roomId: item.roomId,
+      trackId: item.trackId,
+      position: newPosition,
+      track: item.track,
+    );
+    _setQueue(roomId, newQueue);
+    try {
+      await _repo.reorderTrack(roomId, item.id, newPosition);
+    } on ApiException catch (e) {
+      if (e.statusCode == 409) {
+        await _reloadQueue(roomId);
+        throw ApiException('The queue changed meanwhile, try again.', 409);
+      }
+      _setQueue(roomId, previousQueue);
+      rethrow;
+    } catch (_) {
+      _setQueue(roomId, previousQueue);
+      rethrow;
+    }
+  }
+
+  void _setQueue(String roomId, List<QueueItem> queue) {
+    if (state.currentRoom?.id != roomId) return;
+    state = state.copyWith(currentRoom: state.currentRoom!.copyWith(queue: queue));
+  }
+
+  Future<void> _reloadQueue(String roomId) async {
+    _setQueue(roomId, await _repo.getQueue(roomId));
   }
 
   double  _positionBetweenNeighbours(List<QueueItem> queue, int index) {

@@ -4,7 +4,6 @@ class User {
   final String? _email;
   final bool _emailConfirmed;
   final bool _googleLinked;
-  /// `false` for an account created with Google: it has no password to change.
   final bool _hasPassword;
   final List<String>? _favoriteGenres;
   final String _privacyLevel;

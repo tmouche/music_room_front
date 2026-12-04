@@ -19,7 +19,6 @@ class _OwnerAuthRepository extends AuthRepository {
       {'id': 'owner', 'username': 'owner', 'email': 'owner@example.com'};
 }
 
-/// The user_list of a room where `guest` is connected from two devices.
 final _listeners = [
   RoomUser(id: 'guest', username: 'guest', connectionId: 'c-firefox', deviceName: 'Firefox'),
   RoomUser(id: 'guest', username: 'guest', connectionId: 'c-pixel', deviceName: 'Pixel 8'),

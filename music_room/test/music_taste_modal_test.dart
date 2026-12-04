@@ -45,7 +45,6 @@ void main() {
 
   List<String> genres() => container.read(authProvider).user!.favoriteGenres;
 
-  /// Taps the card of [style] ('electro' is off, 'rock' is on).
   Future<void> tap(WidgetTester tester, String style) async {
     tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;

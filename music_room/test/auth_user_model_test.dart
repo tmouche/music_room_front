@@ -5,7 +5,6 @@ import 'package:music_room/core/model/user.dart';
 import 'package:music_room/features/auth/impl_repository.dart';
 import 'package:music_room/features/auth/provider.dart';
 
-/// Answers `GET /users/me` with [me], as the backend does.
 class _FakeAuthRepository extends AuthRepository {
   _FakeAuthRepository(this.me);
   final Map<String, dynamic> me;
@@ -31,7 +30,6 @@ void main() {
     return container.read(authProvider).user!;
   }
 
-  // Copied from a real GET /users/me of the local backend.
   final passwordAccount = {
     'id': '5b0e…', 'username': 'pw2', 'email': 'pw2@example.com',
     'email_confirmed': false, 'favorite_genres': <String>[],

@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/screens/room/provider.dart';
 
-/// Who drives playback must follow the backend's `can_control`: the delegated
-/// device when there is one, otherwise any device of the owner.
 void main() {
   const owner = 'owner-id';
   const guest = 'guest-id';
@@ -66,7 +64,6 @@ void main() {
     expect(const RoomView(current: null, myId: owner).canControl, isFalse);
   });
 
-  // The backend's check_edit_queue_access: `!is_licensed || has_license`.
   group('queue editing follows the license mode', () {
     Room licensed({required bool on, bool hasLicense = false}) => Room(
           id: 'room',

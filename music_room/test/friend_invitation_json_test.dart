@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_room/core/model/friend.dart';
 import 'package:music_room/core/model/invitation.dart';
 
-/// Shapes of GET /friends and GET /me/invitations of the local backend: the
-/// names come with each entry, no GET /users/{id} needed.
 void main() {
   const me = 'user-b';
 

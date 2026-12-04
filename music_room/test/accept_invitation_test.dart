@@ -27,7 +27,6 @@ class _FakeRoomRepository extends RoomRepository {
   }
 }
 
-/// Records the joins instead of opening a WebSocket.
 class _RecordingRoomController extends RoomController {
   final joined = <String>[];
 

@@ -5,17 +5,14 @@ void main() {
   final serverNow = DateTime.utc(2026, 12, 4, 18, 0, 0);
   const latency = Duration(milliseconds: 40);
 
-  /// A device whose clock is off by [skew] from the server's.
   (ServerClock, DateTime Function()) device(Duration skew) {
     var local = serverNow.add(skew);
     final clock = ServerClock(localNow: () => local);
-    // A message sent at serverNow arrives [latency] later on the device.
     clock.addSample(serverNow, local.add(latency));
     local = local.add(latency);
     return (clock, () => local);
   }
 
-  // The room state: 10 s into the track at serverNow, still playing.
   const position = Duration(seconds: 10);
 
   test('a correct clock: same result as the device clock (as before)', () {
@@ -29,7 +26,6 @@ void main() {
     test('a device clock off by ${skew.inSeconds} s is corrected', () {
       final (clock, _) = device(skew);
       final live = clock.livePosition(position, serverNow);
-      // Truth: 10 s + the 40 ms the message took. Within the latency.
       expect((live - (position + latency)).inMilliseconds.abs(), lessThanOrEqualTo(latency.inMilliseconds));
     });
   }

@@ -98,7 +98,6 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
     if (newEmail != _initialEmail) {ok = await _onSaveEmail(newEmail) && ok;}
     if (currentPassword.isNotEmpty && newPassword.isNotEmpty) {ok = await _onSavePassword(currentPassword, newPassword) && ok;}
     if (privacyLevel != _initialPrivacy) {ok = await _onSavePrivacy() && ok;}
-    // On a failure, stay open with what was typed: the error is notified.
     if (ok && mounted) Navigator.of(context).pop();
   }
 
@@ -377,7 +376,6 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
                   children: [
                     _buildHeader(),
                     _buildAccount(),
-                    // A Google-only account has no password to change.
                     if (ref.watch(authProvider.select((s) => s.user?.hasPassword ?? true)))
                       _buildPassword(),
                     _buildProfilePrivacy()

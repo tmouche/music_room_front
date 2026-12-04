@@ -16,10 +16,8 @@ class RoomView {
   bool isOwnerOf(Room route) => displayed(route).owner == myId;
   bool get isCurrentOwner => current != null && current!.owner == myId;
 
-  /// Whether this device drives playback (see [Room.isControlledBy]).
   bool get canControl => current?.isControlledBy(myId) ?? false;
 
-  /// Whether this user may edit the queue (see [Room.canEditQueue]).
   bool get canEditQueue => current?.canEditQueue(myId) ?? false;
 }
 

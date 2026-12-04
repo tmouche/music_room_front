@@ -8,9 +8,6 @@ class AuthState {
     this._isConfirmationEmailSent = false,
   });
 
-  /// Which login this state belongs to, `0` when logged out. Not a token:
-  /// the access token lives in SessionStorage, where the interceptor keeps it
-  /// fresh.
   final int _sessionId;
   final User? _user;
   final bool _isLoading;

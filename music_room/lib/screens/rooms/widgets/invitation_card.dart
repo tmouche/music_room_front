@@ -19,7 +19,6 @@ class InvitationCard extends ConsumerWidget {
 
   final Invitation _invitation;
 
-  /// Like the room's Join button: joined, the room shows in My Room.
   Future<void>  _onAccept(BuildContext context, WidgetRef ref) async {
     final ok = await _busy(ref).run(
       () => _inbox(ref).acceptInvitation(_invitation),

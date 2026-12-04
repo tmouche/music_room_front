@@ -26,7 +26,6 @@ class RoomStateEvent extends RoomEvent {
   final List<QueueItem> queue;
   final Track?          currentTrack;
   final String?         currentItemId;
-  /// License mode of the room, `null` if the server did not send it.
   final bool?           isLicensed;
   final bool            isPlaying;
   final Duration?        position;
@@ -42,15 +41,12 @@ class UserStateEvent extends RoomEvent {
   });
   final List<RoomUser>  listeners;
   final String?         ownerId;
-  /// The device playback is delegated to, `null` when the owner controls it.
   final String?         delegateConnectionId;
 }
 
-/// First message of every connection: tells the device which one it is.
 class WelcomeEvent extends RoomEvent {
   WelcomeEvent({required this.connectionId, required this.hasLicense});
   final String  connectionId;
-  /// Whether this user may edit the queue while the license mode is on.
   final bool    hasLicense;
 }
 
@@ -71,7 +67,6 @@ class RoomSocket {
   static const Duration _connectTimeout = Duration(seconds: 3);
   static const Duration _closeTimeout = Duration(seconds: 2);
   final _events = StreamController<RoomEvent>.broadcast();
-  /// The server's clock, measured on this connection's messages.
   final ServerClock clock = ServerClock();
   WebSocketChannel? _channel;
   StreamSubscription? _channelSubscription;
@@ -91,7 +86,6 @@ class RoomSocket {
       rethrow;
     }
     _channel = channel;
-    // A new connection may reach another server: measure again.
     clock.reset();
     _channelSubscription = channel.stream.listen(
       _onRaw,
@@ -124,7 +118,6 @@ class RoomSocket {
   }
 
   void  _onRaw(dynamic message) {
-    // As soon as it arrives: the controller may handle it much later.
     final receivedAt = DateTime.now().toUtc();
     try {
       final data = jsonDecode(message as String);
@@ -161,8 +154,6 @@ class RoomSocket {
     'timestamp': DateTime.now().toUtc().toIso8601String(),
   });
 
-  /// [itemId] is the queue entry believed to be playing (`current_item_id`):
-  /// the server ignores the event when it is no longer the current one.
   void  sendNext(String? itemId) => _send(_eventTrackNext, {'item_id': itemId});
 
   void  _send(String type, Map<String, dynamic> payload) =>

@@ -62,15 +62,12 @@ class AuthController extends Notifier<AuthState> {
   int   _lastSessionId = 0;
   bool  _isRefreshingUser = false;
 
-  /// Reloads the user without the loading flag, e.g. after an email change
-  /// confirmed from a browser. Errors are only logged: the profile shown stays.
   Future<void>  refreshUser() async {
     final session = state.sessionId;
     if (!state.hasSession || _isRefreshingUser) return;
     _isRefreshingUser = true;
     try {
       final data = await _repo.fetchUser();
-      // Logged out (or in again) meanwhile: setting the user would log back in.
       if (state.sessionId != session) return;
       state = state.copyWith(user: _buildUser(Map<String, dynamic>.from(data as Map)));
     } catch (e) {
@@ -105,7 +102,6 @@ class AuthController extends Notifier<AuthState> {
       email: data['email'],
       emailConfirmed: data['email_confirmed'] ?? false,
       googleLinked: data['google_linked'] == true,
-      // Absent (other user's profile, mock): keep the password form shown.
       hasPassword: data['has_password'] != false,
       favoriteGenres: __parseFavoriteGenres(data['favorite_genres']),
       privacyLevel: data['privacy_level']?.toString() ?? 'Friends',
@@ -149,8 +145,6 @@ class AuthController extends Notifier<AuthState> {
     state = state.copyWith(user: user);
   }
 
-  /// Sends a confirmation link to [newEmail]: the address changes only once
-  /// it is opened (then [confirmEmail] reloads the user).
   Future<void>  updateEmail(String newEmail) async {
     final data = await _repo.updateEmail(newEmail);
     if (data != null) state = state.copyWith(user: _buildUser(data));
@@ -159,8 +153,6 @@ class AuthController extends Notifier<AuthState> {
   Future<void>  updatePassword(String currentPassword, String newPassword) async {
     final data = await _repo.updatePassword(currentPassword, newPassword);
 
-    // The backend revoked the old session: keep the new one, or the next
-    // token refresh fails and logs the user out.
     final accessToken = data?['access_token']?.toString();
     final refreshToken = data?['refresh_token']?.toString();
     if (

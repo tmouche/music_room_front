@@ -7,7 +7,6 @@ class FriendRepository {
   FriendRepository();
 
   Future<List<Friend>>  getFriends(String myId) async {
-    // Each entry already carries the friend's id and username.
     final response = await ApiClient.get(ApiPath.friends);
     return List<dynamic>.from(response)
       .map((item) => Friend.fromJson(item, myId))

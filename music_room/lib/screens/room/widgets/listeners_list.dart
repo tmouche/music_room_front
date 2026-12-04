@@ -128,12 +128,10 @@ class ListenerCard extends ConsumerStatefulWidget {
     required this._delegateConnectionId,
   });
 
-  /// The devices of one user: a user connected twice is shown once.
   final List<RoomUser> _devices;
   final bool     _isOwner;
   final bool     _amIOwner;
   final bool     _isMe;
-  /// The device playback is delegated to, if any.
   final String?  _delegateConnectionId;
 
   @override
@@ -145,13 +143,11 @@ class _ListenerCardState extends ConsumerState<ListenerCard> {
 
   RoomUser get _user => widget._devices.first;
 
-  /// One of this user's devices has playback control.
   bool get _isDelegate => widget._devices.any(
     (device) => device.connectionId != null
       && device.connectionId == widget._delegateConnectionId,
   );
 
-  /// Control goes to one device: the owner picks which.
   List<RoomUser> get _controllableDevices =>
     widget._devices.where((device) => device.connectionId != null).toList();
 
@@ -191,7 +187,6 @@ class _ListenerCardState extends ConsumerState<ListenerCard> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: Spacing.sm,
         children: [
-          // Takes what the icons on the right leave: long names are cut.
           Expanded(
             child: Row(
             spacing: Spacing.sm,

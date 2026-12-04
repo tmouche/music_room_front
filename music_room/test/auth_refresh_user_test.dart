@@ -8,7 +8,6 @@ import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/features/auth/impl_repository.dart';
 import 'package:music_room/features/auth/provider.dart';
 
-/// `GET /users/me` as the backend answers it, with a controllable delay.
 class _FakeAuthRepository extends AuthRepository {
   String email = 'old@example.com';
   int fetchCount = 0;
@@ -29,7 +28,6 @@ class _FakeAuthRepository extends AuthRepository {
   @override
   Future<Map<String, dynamic>> fetchUser() async {
     fetchCount++;
-    // Holds back the next call only.
     final held = gate;
     gate = null;
     await held?.future;

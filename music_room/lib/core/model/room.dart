@@ -31,14 +31,9 @@ class Room {
   final List<QueueItem> _queue;
   final int             _status;
   final Track?          _currentTrack;
-  /// Queue entry [currentTrack] came from, sent back with `NextTrack`.
   final String?         _currentItemId;
-  /// This device's connection, from `Welcome`.
   final String?         _myConnectionId;
-  /// The device playback is delegated to, `null` when the owner controls it.
   final String?         _delegateConnectionId;
-  /// Whether this user may edit the queue while [isLicensed] is on (owner, or
-  /// accepted invitation), from `Welcome`.
   final bool            _hasLicense;
   final DateTime?       _updatedAt;
 
@@ -55,10 +50,8 @@ class Room {
   bool get isPublic => _isPublic;
   bool get isLicensed => _isLicensed;
 
-  /// People, not devices: the server lists a user once per connected device.
   int get people => _listeners.map((listener) => listener.id).toSet().length;
 
-  /// The devices of each user, in the order the server lists them.
   List<List<RoomUser>> get listenersByUser {
     final byUser = <String, List<RoomUser>>{};
     for (final device in _listeners) {
@@ -67,17 +60,12 @@ class Room {
     return byUser.values.toList();
   }
 
-  /// Whether the device of [userId] drives playback, the backend's rule: the
-  /// delegated device when there is one, otherwise any device of the owner.
   bool isControlledBy(String? userId) {
     final delegate = _delegateConnectionId;
     if (delegate != null) return delegate == _myConnectionId;
     return _owner == userId;
   }
 
-  /// Whether [userId] may add to, reorder or remove from the queue, the
-  /// backend's rule: anyone without the license mode, otherwise the owner or
-  /// an invited user.
   bool canEditQueue(String? userId) =>
       !_isLicensed || _owner == userId || _hasLicense;
 

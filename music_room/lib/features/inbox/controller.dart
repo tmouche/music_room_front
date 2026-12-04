@@ -50,8 +50,6 @@ class InboxController extends Notifier<InboxState> with WidgetsBindingObserver {
     }));
   }
 
-  /// Accepts, then joins the room (leaving the current one, as joining any
-  /// room does).
   Future<void>  acceptInvitation(Invitation invitation) async {
     await _repo.acceptInvitation(invitation.id);
     _removeInvitation(invitation);

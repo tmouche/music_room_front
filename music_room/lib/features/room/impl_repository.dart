@@ -20,8 +20,6 @@ class RoomRepository {
     return await getRooms();
   }
 
-  /// Fails with the backend's reason (room closed, not invited...) when the
-  /// caller may not open the room: the WebSocket upgrade cannot carry it.
   Future<Room> getRoom(String roomId) async {
     final response = await ApiClient.get(ApiPath.roomsGet(roomId));
     return Room.fromJson(response);
@@ -52,7 +50,6 @@ class RoomRepository {
     await ApiClient.post(ApiPath.roomsLicenceEnable(roomId));
   }
 
-  /// Hands playback control to one device ([connectionId]) of [userId].
   Future<void> delegateRoom(String roomId, String userId, String connectionId) async {
     await ApiClient.post(
       ApiPath.roomsDelegate(roomId),
@@ -60,7 +57,6 @@ class RoomRepository {
     );
   }
 
-  /// Gives playback control back to the owner.
   Future<void> revokeDelegateRoom(String roomId) async {
     await ApiClient.delete(ApiPath.roomsDelegate(roomId));
   }
@@ -79,7 +75,6 @@ class RoomRepository {
     );
   }
 
-  /// [itemId] is the queue item's id, not the track's.
   Future<void> removeTrack(String roomId, String itemId) async {
     await ApiClient.delete(
       ApiPath.roomsTrackManage(roomId),
@@ -115,8 +110,6 @@ class RoomRepository {
     return _resolveStreamUrl(streamUrl);
   }
 
-  /// The backend answers with either the provider's URL or, for streams it
-  /// has to relay (HLS in a browser), a path on its own API.
   static String _resolveStreamUrl(String streamUrl) {
     final uri = Uri.parse(streamUrl);
     if (uri.hasScheme) return streamUrl;

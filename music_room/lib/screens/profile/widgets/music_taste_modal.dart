@@ -22,7 +22,6 @@ class _MusicTasteModalState extends ConsumerState<MusicTasteModal> {
 
   BusyNotifier get _busy => ref.read(profileBusyProvider.notifier);
 
-  // Copies: the user's own list stays as it is until the server accepts.
   Future<void>  _onStyleCardActivation(String style) async {
     final newList = [..._auth.user!.favoriteGenres, style];
     await _busy.run(
