@@ -379,7 +379,8 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   Duration? _eventLivePosition(RoomStateEvent event) {
     if (event.position == null) return null;
     if (!event.isPlaying) return event.position;
-    return event.position! + DateTime.now().toUtc().difference(event.timestamp);
+    // The server's clock: the device's may be off by seconds.
+    return _socket.clock.livePosition(event.position!, event.timestamp);
   }
 
   Future<void>  _playTrack(Track newTrack, {Duration position = Duration.zero, bool play = true}) async {

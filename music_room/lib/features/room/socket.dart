@@ -6,6 +6,7 @@ import 'package:music_room/core/model/track.dart';
 import 'package:music_room/core/network/api_client.dart';
 import 'package:music_room/core/network/api_path.dart';
 import 'package:music_room/core/utils/logger.dart';
+import 'package:music_room/features/room/server_clock.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 sealed class RoomEvent{}
@@ -70,6 +71,8 @@ class RoomSocket {
   static const Duration _connectTimeout = Duration(seconds: 3);
   static const Duration _closeTimeout = Duration(seconds: 2);
   final _events = StreamController<RoomEvent>.broadcast();
+  /// The server's clock, measured on this connection's messages.
+  final ServerClock clock = ServerClock();
   WebSocketChannel? _channel;
   StreamSubscription? _channelSubscription;
 
@@ -88,6 +91,8 @@ class RoomSocket {
       rethrow;
     }
     _channel = channel;
+    // A new connection may reach another server: measure again.
+    clock.reset();
     _channelSubscription = channel.stream.listen(
       _onRaw,
       onError: (Object e) => logger.error('WS error', error: e),
@@ -119,9 +124,13 @@ class RoomSocket {
   }
 
   void  _onRaw(dynamic message) {
+    // As soon as it arrives: the controller may handle it much later.
+    final receivedAt = DateTime.now().toUtc();
     try {
       final data = jsonDecode(message as String);
       final payload = Map<String, dynamic>.from(data['payload'] ?? {});
+      final serverTime = DateTime.tryParse(payload['server_time']?.toString() ?? '');
+      if (serverTime != null) clock.addSample(serverTime, receivedAt);
       final event = switch (data['type']) {
         _eventRoomState => _parseRoomState(payload),
         _eventUserState => _parseUserState(payload),
