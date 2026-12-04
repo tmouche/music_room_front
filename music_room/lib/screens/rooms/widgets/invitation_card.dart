@@ -50,7 +50,7 @@ class InvitationCard extends ConsumerWidget {
           UserLogo(size: 45),
           Expanded(
             child: Text(
-              '${_invitation.inviterUsername ?? 'Someone'} invited you to a room',
+              '${_invitation.inviterUsername ?? 'Someone'} invited you to ${_invitation.roomName ?? 'a room'}',
               style: Texting.bodyMediumAccent,
             ),
           ),
