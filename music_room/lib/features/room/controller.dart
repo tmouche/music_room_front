@@ -9,6 +9,8 @@ import 'package:music_room/core/model/queue_item.dart';
 import 'package:music_room/core/model/room.dart';
 import 'package:music_room/core/model/room_user.dart';
 import 'package:music_room/core/model/track.dart';
+import 'package:music_room/core/notification/provider.dart';
+import 'package:music_room/core/storage/session_storage.dart';
 import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/core/utils/logger.dart';
 import 'package:music_room/features/auth/provider.dart';
@@ -33,6 +35,18 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   StreamSubscription? _wsSubscription;
   ProviderSubscription? _processStateSubscription;
   static const Duration _wsEventTimeout = Duration(seconds: 15);
+  /// About the 30 s the server keeps a room whose owner went away.
+  static const List<Duration> _reconnectDelays = [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 15),
+  ];
+  /// Changes on every join and leave: a reconnection started for an older
+  /// one gives up.
+  int   _roomGeneration = 0;
+  int?  _reconnectingGeneration;
 
   RoomRepository get  _repo => ref.read(roomRepositoryProvider);
   HifiController get  _hifi => ref.read(hifiProvider.notifier);
@@ -170,7 +184,10 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<void> _connectToRoom(String roomId) async {
     await _disconnectFromRoom(roomId);
-    final token = ref.read(authProvider).token;
+    // Not authProvider's token: that one is the login's, expired after 15
+    // minutes. The interceptor keeps the refreshed one in SessionStorage, and
+    // the GET /rooms/{id} of _joinRoom has just refreshed it if needed.
+    final token = await SessionStorage.getAccessToken();
     if (token == null) return ;
     await _socket.connect(roomId, token);
     _wsSubscription = _socket.events
@@ -260,9 +277,62 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     await _leaveRoom();
   }
 
+  /// The connection dropped without us closing it: stay in the room (the
+  /// audio does not depend on it) and try to come back.
   Future<void>  _disconnectedWsEvent() async {
-    if (state.currentRoom == null) return;
-    state = state.copyWith(roomClosedMessage: 'Connection to the room lost');
+    final room = state.currentRoom;
+    if (room == null || _reconnectingGeneration == _roomGeneration) return;
+    // Apart from _wsEvent, which gives an event 15 s at most.
+    unawaited(_reconnect(room.id));
+  }
+
+  Future<void>  _reconnect(String roomId) async {
+    final generation = _roomGeneration;
+    bool stillHere() => _roomGeneration == generation;
+    _reconnectingGeneration = generation;
+    final notification = ref.read(notificationProvider.notifier);
+    notification.hint('Reconnecting…', description: 'Connection to the room lost');
+    try {
+      for (final delay in _reconnectDelays) {
+        await Future.delayed(delay);
+        if (!stillHere()) return;
+        try {
+          // Refreshes the access token if needed, and tells a room that is
+          // gone (404) or closed to us (403) from a network still down.
+          await _repo.getRoom(roomId);
+        } on ApiException catch (e) {
+          if (e.statusCode == 403 || e.statusCode == 404) {
+            if (stillHere()) await _leaveAfterDisconnection(e.message);
+            return;
+          }
+          continue;
+        } catch (_) {
+          continue;
+        }
+        final token = await SessionStorage.getAccessToken();
+        if (!stillHere() || token == null) return;
+        try {
+          await _socket.connect(roomId, token);
+        } catch (e) {
+          logger.debug('Reconnection attempt failed: $e');
+          continue;
+        }
+        if (!stillHere()) {
+          await _socket.disconnect();
+          return;
+        }
+        // Welcome, UserState and RoomState follow and resync the room.
+        notification.success('Reconnected');
+        return;
+      }
+      if (stillHere()) await _leaveAfterDisconnection('Connection to the room lost');
+    } finally {
+      if (_reconnectingGeneration == generation) _reconnectingGeneration = null;
+    }
+  }
+
+  Future<void>  _leaveAfterDisconnection(String message) async {
+    state = state.copyWith(roomClosedMessage: message);
     await _leaveRoom();
   }
 
@@ -339,6 +409,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void> _joinRoom(Room room) async {
+    _roomGeneration++;
     // Same access rule as the WebSocket, but its errors carry a message.
     await _repo.getRoom(room.id);
     await _connectToRoom(room.id);
@@ -348,6 +419,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void>  _leaveRoom() async {
+    _roomGeneration++;
     try {
       await _stopTrack();
       await _disconnectFromRoom(state.currentRoom!.id);

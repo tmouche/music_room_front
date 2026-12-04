@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_room/core/storage/session_storage.dart';
 import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/features/auth/impl_repository.dart';
 import 'package:music_room/features/auth/provider.dart';
@@ -28,13 +29,20 @@ class _FakeAuthRepository extends AuthRepository {
   @override
   Future<Map<String, dynamic>> fetchUser() async {
     fetchCount++;
-    await gate?.future;
+    // Holds back the next call only.
+    final held = gate;
+    gate = null;
+    await held?.future;
     if (fail) throw ApiException('offline');
     return _user;
   }
 
   @override
   Future<void> logout(String refreshToken) async {}
+
+  @override
+  Future<Map<String, dynamic>?> updatePassword(String current, String next) async =>
+      {'access_token': 'access-2', 'refresh_token': 'refresh-2'};
 }
 
 void main() {
@@ -71,22 +79,46 @@ void main() {
   });
 
   test('a logout during the refresh is not undone', () async {
-    repo.gate = Completer<void>();
+    final gate = repo.gate = Completer<void>();
     final refresh = container.read(authProvider.notifier).refreshUser();
     await container.read(authProvider.notifier).logout();
-    repo.gate!.complete();
+    gate.complete();
     await refresh;
     expect(container.read(authProvider).isAuthenticated, isFalse);
   });
 
   test('two quick openings send a single request', () async {
     final before = repo.fetchCount;
-    repo.gate = Completer<void>();
+    final gate = repo.gate = Completer<void>();
     final first = container.read(authProvider.notifier).refreshUser();
     final second = container.read(authProvider.notifier).refreshUser();
-    repo.gate!.complete();
+    gate.complete();
     await Future.wait([first, second]);
     expect(repo.fetchCount - before, 1);
+  });
+
+  test('logging out and in again during the refresh: its answer is dropped', () async {
+    final gate = repo.gate = Completer<void>();
+    final refresh = container.read(authProvider.notifier).refreshUser();
+    await container.read(authProvider.notifier).logout();
+    await container.read(authProvider.notifier).login('old@example.com', 'pw');
+    repo.email = 'stale@example.com';
+    gate.complete();
+    await refresh;
+    expect(shownEmail(), isNot('stale@example.com'));
+  });
+
+  test('a login opens a session, a logout ends it', () async {
+    expect(container.read(authProvider).hasSession, isTrue);
+    await container.read(authProvider.notifier).logout();
+    expect(container.read(authProvider).hasSession, isFalse);
+  });
+
+  test('changing the password keeps the session (only the tokens change)', () async {
+    final before = container.read(authProvider).sessionId;
+    await container.read(authProvider.notifier).updatePassword('old', 'new');
+    expect(container.read(authProvider).sessionId, before);
+    expect(await SessionStorage.getAccessToken(), 'access-2');
   });
 
   test('logged out: nothing is requested', () async {

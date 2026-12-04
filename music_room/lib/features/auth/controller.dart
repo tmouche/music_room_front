@@ -49,7 +49,7 @@ class AuthController extends Notifier<AuthState> {
       throw ApiException('Authentication response is missing an access token.');
     }
 
-    state = state.copyWith(token: accessToken);
+    state = state.copyWith(sessionId: ++_lastSessionId);
 
     await SessionStorage.saveSession(
       accessToken: accessToken,
@@ -59,18 +59,19 @@ class AuthController extends Notifier<AuthState> {
     await loadUser();
   }
 
+  int   _lastSessionId = 0;
   bool  _isRefreshingUser = false;
 
   /// Reloads the user without the loading flag, e.g. after an email change
   /// confirmed from a browser. Errors are only logged: the profile shown stays.
   Future<void>  refreshUser() async {
-    final token = state.token;
-    if (token == null || _isRefreshingUser) return;
+    final session = state.sessionId;
+    if (!state.hasSession || _isRefreshingUser) return;
     _isRefreshingUser = true;
     try {
       final data = await _repo.fetchUser();
-      // Logged out meanwhile: setting the user would log back in.
-      if (state.token != token) return;
+      // Logged out (or in again) meanwhile: setting the user would log back in.
+      if (state.sessionId != session) return;
       state = state.copyWith(user: _buildUser(Map<String, dynamic>.from(data as Map)));
     } catch (e) {
       logger.debug('User refresh failed: $e');
@@ -80,9 +81,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void>  loadUser() async {
-    if (state.token == null) {
-      logger.error('No token found, Operation impossible');
-      throw ApiException('No token');
+    if (!state.hasSession) {
+      logger.error('No session, Operation impossible');
+      throw ApiException('No session');
     }
     state = state.copyWith(isLoading: true);
 
@@ -170,7 +171,6 @@ class AuthController extends Notifier<AuthState> {
       return;
     }
 
-    state = state.copyWith(token: accessToken);
     await SessionStorage.saveSession(
       accessToken: accessToken,
       refreshToken: refreshToken,
