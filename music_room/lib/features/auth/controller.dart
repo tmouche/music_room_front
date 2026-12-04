@@ -70,6 +70,9 @@ class AuthController extends Notifier<AuthState> {
       final data = await _repo.fetchUser();
       if (state.sessionId != session) return;
       state = state.copyWith(user: _buildUser(Map<String, dynamic>.from(data as Map)));
+    } on ApiException catch (e) {
+      if (e.statusCode == 404 && state.sessionId == session) _handleUnauthorized();
+      logger.debug('User refresh failed: $e');
     } catch (e) {
       logger.debug('User refresh failed: $e');
     } finally {
@@ -83,11 +86,19 @@ class AuthController extends Notifier<AuthState> {
       throw ApiException('No session');
     }
     state = state.copyWith(isLoading: true);
-
-    final Map<String, dynamic> data = await _repo.fetchUser();
-    final User user = _buildUser(Map<String, dynamic>.from(data as Map));
-
-    state = state.copyWith(user: user, isLoading: false);
+    try {
+      final Map<String, dynamic> data;
+      try {
+        data = await _repo.fetchUser();
+      } on ApiException catch (e) {
+        if (e.statusCode == 404) _handleUnauthorized();
+        rethrow;
+      }
+      final User user = _buildUser(Map<String, dynamic>.from(data as Map));
+      state = state.copyWith(user: user);
+    } finally {
+      state = state.copyWith(isLoading: false);
+    }
   }
 
   Future<User>  getUser(String userId) async {

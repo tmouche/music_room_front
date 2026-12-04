@@ -13,6 +13,7 @@ class _FakeAuthRepository extends AuthRepository {
   int fetchCount = 0;
   Completer<void>? gate;
   bool fail = false;
+  int? failStatus;
 
   Map<String, dynamic> get _user => {
         'id': 'user-1',
@@ -32,6 +33,7 @@ class _FakeAuthRepository extends AuthRepository {
     gate = null;
     await held?.future;
     if (fail) throw ApiException('offline');
+    if (failStatus != null) throw ApiException('User not found', failStatus);
     return _user;
   }
 
@@ -117,6 +119,38 @@ void main() {
     await container.read(authProvider.notifier).updatePassword('old', 'new');
     expect(container.read(authProvider).sessionId, before);
     expect(await SessionStorage.getAccessToken(), 'access-2');
+  });
+
+  test('the account is gone (404) on a refresh: the session is cleared', () async {
+    repo.failStatus = 404;
+    await container.read(authProvider.notifier).refreshUser();
+    expect(container.read(authProvider).hasSession, isFalse);
+    expect(container.read(authProvider).isAuthenticated, isFalse);
+    expect(await SessionStorage.getAccessToken(), isNull);
+  });
+
+  test('the account is gone (404) at login: the error says so, no session is kept', () async {
+    await container.read(authProvider.notifier).logout();
+    repo.failStatus = 404;
+    final login = container.read(authProvider.notifier).login('old@example.com', 'pw');
+    await expectLater(login, throwsA(isA<ApiException>()
+        .having((e) => e.statusCode, 'statusCode', 404)
+        .having((e) => e.message, 'message', 'User not found')));
+    expect(container.read(authProvider).hasSession, isFalse);
+    expect(await SessionStorage.getAccessToken(), isNull);
+  });
+
+  test('a failed login (network, 500) does not leave the loading flag on', () async {
+    await container.read(authProvider.notifier).logout();
+    repo.fail = true;
+    final login = container.read(authProvider.notifier).login('old@example.com', 'pw');
+    await expectLater(login, throwsA(isA<ApiException>()));
+    expect(container.read(authProvider).isLoading, isFalse);
+  });
+
+  test('a successful login ends with the loading flag off', () async {
+    expect(container.read(authProvider).isLoading, isFalse);
+    expect(container.read(authProvider).isAuthenticated, isTrue);
   });
 
   test('logged out: nothing is requested', () async {

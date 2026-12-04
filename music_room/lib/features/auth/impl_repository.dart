@@ -42,27 +42,12 @@ class AuthRepository {
   }
 
   Future<Map<String, dynamic>>  fetchUser() async {
-    try {
-      final data = await ApiClient.get(ApiPath.userMe);
-      if (data == null) {
-        logger.error('User response is missing.');
-        throw ApiException('No response data');
-      }
-      return data as Map<String, dynamic>;
-    } on ApiException catch (e) {
-      if (e.statusCode == 401) {
-        logger.warning('User UnAuthorized, forcing logout');
-        await logout(''); // ATTENTION ICI ON PREFERE UN REFRESH
-      } else if (e.statusCode == 404) {
-        logger.warning('User no longer exist, forcing logout');
-        await logout(''); // '' EST TEMPORAIRE
-      }
-      logger.error('Failed to fetch user info', error: e);
-      throw ApiException('Fetch User Operation failed');
-    } catch (e) {
-      logger.error('Failed to fetch user info', error: e);
-      throw ApiException('Fetch User Operation failed');
+    final data = await ApiClient.get(ApiPath.userMe);
+    if (data == null) {
+      logger.error('User response is missing.');
+      throw ApiException('No response data');
     }
+    return data as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> loginGoogle() async {
