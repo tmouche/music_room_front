@@ -63,11 +63,17 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   }
 
   Future<void> onCreateRoom() async {
+    final previousRoomId = state.currentRoom?.id;
+    if (previousRoomId != null) await _leaveRoom(refreshRooms: false);
     final newRoom = await _repo.createRoom();
     state = state.copyWith(
-      availableRooms: [...state.availableRooms, newRoom],
+      availableRooms: [
+        ...state.availableRooms.where((room) => room.id != previousRoomId),
+        newRoom,
+      ],
     );
     await _joinRoom(newRoom);
+    _refreshRoomsInBackground();
   }
 
   Future<void> onJoinRoom(Room room) async {
@@ -402,14 +408,14 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
     );
   }
 
-  Future<void>  _leaveRoom() async {
+  Future<void>  _leaveRoom({bool refreshRooms = true}) async {
     _roomGeneration++;
     try {
       await _stopTrack();
       await _disconnectFromRoom(state.currentRoom!.id);
     } finally {
       state = state.copyWith(currentRoom: null);
-      _refreshRoomsInBackground();
+      if (refreshRooms) _refreshRoomsInBackground();
     }
   }
 
