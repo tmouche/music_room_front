@@ -235,7 +235,7 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(CupertinoIcons.lock, color: Coloring.onSurfaceVarient,),
-              Text('This profile is private', style: Texting.bodyMedium,)
+              Flexible(child: Text('This profile is private', style: Texting.bodyMedium,))
             ],
           ),
           Text('This person chose to not display his music taste! What can he hide ?', style: Texting.bodyMedium, textAlign: TextAlign.center,)
@@ -258,7 +258,7 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
     bool private = false;
     if (
       widget.user.privacyLevel == "Private" 
-      || (widget.user.privacyLevel == "Friend" && friend == null)
+      || (widget.user.privacyLevel == "Friends" && status != FriendStatus.friend)
     ) {private = true;}
     final isCurrentInRoom = ref.read(roomProvider).currentRoom?.id != null;
     return Scaffold(
