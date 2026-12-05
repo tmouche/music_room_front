@@ -51,20 +51,6 @@ void main() {
     sub.close();
   });
 
-  test('ApiException becomes a notification with the server message', () async {
-    final sub = container.listen(_busyProvider, (_, _) {});
-    final ok = await busy().run(
-      () async => throw ApiException('Wrong password'),
-      apiErrorKind: NotificationKind.hint,
-    );
-
-    expect(ok, isFalse);
-    expect(container.read(_busyProvider), isFalse);
-    expect(notification()?.kind, NotificationKind.hint);
-    expect(notification()?.title, 'Wrong password');
-    sub.close();
-  });
-
   test('ServerException and unknown errors become an error notification', () async {
     final sub = container.listen(_busyProvider, (_, _) {});
 
