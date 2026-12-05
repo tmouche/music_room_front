@@ -32,10 +32,10 @@ class _ScaffoldWithNavBar extends ConsumerState<ScaffoldWithNavBar> {
   void  onTap(int index) {
     if (index == indexListenNow) {
       unawaited(ref.read(roomProvider.notifier).onRefreshRoom().catchError(
-        (err) {
+        (Object err) {
           ref.read(notificationProvider.notifier).hint(
             'Refresh room failed',
-            description: err,
+            description: err.toString(),
           );
         }
       ));

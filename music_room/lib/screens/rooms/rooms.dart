@@ -4,6 +4,7 @@ import 'package:music_room/app/theme/coloring.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/app/theme/texting.dart';
 import 'package:music_room/core/notification/notification.dart';
+import 'package:music_room/core/notification/provider.dart';
 import 'package:music_room/core/utils/busy_notifier.dart';
 import 'package:music_room/features/room/provider.dart';
 import 'package:music_room/screens/rooms/provider.dart';
@@ -28,7 +29,16 @@ class _RoomsPageState extends ConsumerState<RoomsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await ref.read(roomProvider.notifier).onRefreshRoom();
+      try {
+        await ref.read(roomProvider.notifier).onRefreshRoom();
+      } catch (e) {
+        if (mounted) {
+          ref.read(notificationProvider.notifier).hint(
+            'Refresh room failed',
+            description: e.toString(),
+          );
+        }
+      }
     });
   }
 
