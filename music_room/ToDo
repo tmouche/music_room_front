@@ -275,3 +275,44 @@ Le backend démarre lui-même la lecture quand on ajoute un morceau dans une roo
 
 20. Si /users/me renvoie 401 ou 404, fetchUser appelle logout('').
 Cet appel envoie un refresh token vide et échoue. Il suffit de vider la session locale.
+
+Bugs confirmés
+
+1. Le temps affiché dans la barre de progression est faux (seek_bar.dart:61-62). Les minutes et les secondes sont arrondies (round()) au lieu d'être tronquées. J'ai reproduit le calcul :
+ 29 s  → 00:29   ✓
+ 30 s  → 01:30   ✗ (au lieu de 00:30)
+ 59.6 s → 01:60  ✗
+150 s  → 03:30   ✗ (au lieu de 02:30)
+Pendant la seconde moitié de chaque minute, le compteur affiche une minute de trop, et parfois « :60 ». La durée totale, à droite (:76), utilise un autre format, sans zéro devant les minutes.
+
+2. Créer une room alors qu'on est déjà dans une autre (room/controller.dart:65). onJoinRoom quitte proprement la room actuelle avant d'en rejoindre une autre. onCreateRoom, lui, ne le fait pas. Deux cas :
+- Tu es auditeur dans la room de quelqu'un d'autre : le son de l'ancienne room continue de jouer dans la nouvelle. Le lecteur n'est jamais arrêté, et la nouvelle room n'a pas de morceau, donc rien ne déclenche l'arrêt.
+- Tu es propriétaire de ta room : le backend supprime ta room actuelle quand tu en crées une nouvelle (services/rooms.rs:95, vérifié). Il envoie RoomClosed sur l'ancienne connexion, pendant que le front ouvre la nouvelle. Selon l'ordre d'arrivée, tu peux recevoir « Room closed by owner » pour ta propre room, voire te retrouver sans room alors que la création a réussi.
+
+Je l'ai vérifié en lisant le code et avec le comportement réel du backend, mais je n'ai pas lancé l'app.
+
+3. Une erreur au rafraîchissement de l'onglet Rooms plante en silence (scaffold_nav_bar.dart:33-39). Le catchError passe l'exception elle-même comme description, alors que description attend un texte. Je l'ai reproduit :
+erreur non rattrapée : _TypeError: type 'ApiException' is not a subtype of type 'String?'
+Si le backend est injoignable et que tu cliques sur l'onglet Rooms, la notification « Refresh room failed » ne s'affiche jamais, et une erreur non gérée part dans les logs.
+
+4. Le profil réservé aux amis n'est jamais reconnu comme privé (other_profile.dart:261). Le front compare privacyLevel == "Friend", alors que le backend envoie "Friends". Ce sont les valeurs de l'enum Rust, et la modale des réglages utilise aussi 'Friends'. Pour un profil « amis seulement » vu par un non-ami :
+- le backend cache bien les genres (handlers/user.rs:41) ;
+- mais le front affiche « No Music taste register.. » au lieu de « This profile is private ».
+
+C'est un problème d'affichage, aucune donnée ne fuit.
+
+Bugs mineurs
+
+5. La création de room ignore son propre échec (create_room_modal.dart:40-45). Le résultat du premier _busy.run (la création) n'est pas vérifié. Si la création échoue et que l'option « Private » était cochée par un abonné, la modale tente quand même de rendre privée la room actuelle (currentRoom!). Selon le cas, ça donne une seconde erreur, ou ça rend privée la room où tu étais déjà.
+
+6. Un logout raté laisse les tokens en mémoire (auth/controller.dart:137-143). SessionStorage.clear() n'est appelé qu'après la réussite de POST /auth/logout. Sans réseau, l'app est bien déconnectée à l'écran, mais les tokens restent stockés. L'impact est faible, puisque l'app ne restaure pas la session au démarrage et qu'un login les écrase.
+
+7. Le bouton « Invite to room » sur le profil d'un ami peut ne pas être à jour (other_profile.dart:263). isCurrentInRoom utilise ref.read au lieu de ref.watch, donc le bouton ne se met pas à jour si tu quittes la room pendant que la page est ouverte. Un clic fait alors currentRoom! sur null, et une erreur générique s'affiche.
+
+Remarques (pas des bugs)
+
+- Impossible de retirer un morceau de la file : onRemoveTrack existe dans le contrôleur, et on l'a corrigé au début, mais aucun écran ne l'appelle.
+- La recherche d'amis est sensible à la casse (friend_search.dart:36) : « alice » ne trouve pas « Alice ».
+- Une petite faute : « impossible to laod the track » (hifi/controller.dart).
+
+Ce que je n'ai pas lu en détail : les widgets purement visuels (thème, animations, glass_pop_menu, notification_host) et les fausses données du mode dev.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_room/app/theme/spacing.dart';
 import 'package:music_room/app/theme/texting.dart';
+import 'package:music_room/core/utils/extention.dart';
 import 'package:music_room/features/hifi/provider.dart';
 import 'package:music_room/features/hifi/state.dart';
 import 'package:music_room/features/room/provider.dart';
@@ -50,16 +51,13 @@ class _SeekBar extends ConsumerState<SeekBar> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) {
     ref.listen(hifiProvider.select((s) => s.position), (_, p) => _onAnchor(p));
     final currentTrack = ref.watch(roomProvider.select((s) =>s.currentRoom?.currentTrack));
-    final durationSec = _hifiState.duration.inSeconds;
-    final durationMin = _hifiState.duration.inMinutes;
+    final totalTime = _hifiState.duration.toTrackTime();
     if (currentTrack == null) _controller.value = 0.0;
     if (!_hifiState.isPlaying) _controller.stop();
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
         final displayedMs = (_controller.value * (_controller.duration?.inMilliseconds ?? 0)).round();
-        final displayedInMin = ((displayedMs / 1000 / 60).round()).toString().padLeft(2, '0');
-        final displayedInSec = ((displayedMs / 1000 % 60).round()).toString().padLeft(2, '0');
         return Column(
           spacing: Spacing.xxs,
           children: [
@@ -72,8 +70,8 @@ class _SeekBar extends ConsumerState<SeekBar> with SingleTickerProviderStateMixi
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('$displayedInMin:$displayedInSec', style: Texting.bodyMiddle),
-                Text('$durationMin:${(durationSec % 60).toString().padLeft(2, '0')}', style: Texting.bodyMiddle)
+                Text(Duration(milliseconds: displayedMs).toTrackTime(), style: Texting.bodyMiddle),
+                Text(totalTime, style: Texting.bodyMiddle)
               ],
             )
           ],
