@@ -38,10 +38,11 @@ class _CreateRoomModalState extends ConsumerState<CreateRoomModal> {
   }
 
   Future<void>  _onCreateRoom() async {
-    await _busy.run(
+    final created = await _busy.run(
       () => ref.read(roomProvider.notifier).onCreateRoom(),
       label: "Create Room"
     );
+    if (!created || !mounted) return ;
     final isSub = ref.read(authProvider).user?.premiumUser;
     if (isSub != null && _isPrivate) {
       if (isSub) {
@@ -49,6 +50,7 @@ class _CreateRoomModalState extends ConsumerState<CreateRoomModal> {
           () => ref.read(roomProvider.notifier).onPrivatizeRoom(),
           label: "Privatize Room"
         );
+        if (!mounted) return ;
       } else {
          ref.read(notificationProvider.notifier).hint(
           'To Privatize a Room',
