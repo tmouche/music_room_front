@@ -80,6 +80,8 @@ class AuthRepository {
         throw ApiException('No response data');
       }
       return data;
+    } on ApiException {
+      rethrow;
     } catch (e) {
       logger.error('Google Login failed', error: e);
       throw ApiException('Google Authentification Operation failed');
@@ -93,8 +95,8 @@ class AuthRepository {
         body: {'refresh_token': refreshToken},
       );
     } catch (e) {
-      logger.error('Server logout failed');
-      throw ApiException('Logout Operation Failed');
+      logger.error('Server logout failed', error: e);
+      rethrow;
     }
   }
 
@@ -117,10 +119,8 @@ class AuthRepository {
         body: {'username': newUsername}
       );
     } catch (e) {
-      // ICI il pourrait avoir un pb de collision il faut donc voir si le back
-      // retourne une erreur differente et lancer des Exceptions en concéquence
       logger.error('Failed to update user Username', error: e);
-      throw ApiException('Update Username Operation failed');
+      rethrow;
     }
   }
 
@@ -132,10 +132,8 @@ class AuthRepository {
       );
       return data is Map ? Map<String, dynamic>.from(data) : null;
     } catch (e) {
-      // ICI il pourrait avoir un pb de collision il faut donc voir si le back
-      // retourne une erreur differente et lancer des Exceptions en concéquence
       logger.error('Failed to update user Email', error: e);
-      throw ApiException('Update Email Operation failed');
+      rethrow;
     }
   }
 
@@ -148,7 +146,7 @@ class AuthRepository {
       return data is Map ? Map<String, dynamic>.from(data) : null;
     } catch (e) {
       logger.error('Failed to update user Password', error: e);
-      throw ApiException('Update Password Operation failed');
+      rethrow;
     }
   }
 
@@ -160,7 +158,7 @@ class AuthRepository {
       );
     } catch (e) {
       logger.error('Failed to update user Favorite Genres', error: e);
-      throw ApiException('Update Favorite Genres Operation failed');
+      rethrow;
     }
   }
 
@@ -172,7 +170,7 @@ class AuthRepository {
       );
     } catch (e) {
       logger.error('Failed to update user Privacy Level', error: e);
-      throw ApiException('Update Privacy Level Operation failed');
+      rethrow;
     }
   }
 
@@ -181,7 +179,7 @@ class AuthRepository {
       await ApiClient.post(ApiPath.userConfirmationEmailSend);
     } catch (e) {
       logger.error('Failed to send confirmation email', error: e);
-      throw ApiException('Send Confirmation Email Operation failed');
+      rethrow;
     }
   }
 
@@ -198,9 +196,8 @@ class AuthRepository {
     try {
       await ApiClient.post(ApiPath.authPasswordForgot, body: {'email': email});
     } catch (e) {
-      logger.error('Failed to reseting password');
-      logger.debug('Details: $e');
-      throw ApiException(e.toString());
+      logger.error('Failed to reseting password', error: e);
+      rethrow;
     }
   }
 }

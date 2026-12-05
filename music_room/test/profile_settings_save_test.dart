@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:music_room/core/notification/provider.dart';
 import 'package:music_room/core/utils/exception.dart';
 import 'package:music_room/features/auth/impl_repository.dart';
 import 'package:music_room/features/auth/provider.dart';
@@ -84,5 +85,14 @@ void main() {
     await rename(tester);
     expect(find.byType(ProfileSettingsModal), findsOneWidget);
     expect(find.widgetWithText(TextField, 'new'), findsOneWidget);
+  });
+
+  testWidgets("the backend's reason reaches the notification", (tester) async {
+    repo.failUsername = true;
+    await openModal(tester);
+    await rename(tester);
+    final notification = container.read(notificationProvider);
+    expect(notification?.title, 'Update Username');
+    expect(notification?.description, 'Username already taken');
   });
 }
