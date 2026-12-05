@@ -14,6 +14,7 @@ class _FakeAuthRepository extends AuthRepository {
   Completer<void>? gate;
   bool fail = false;
   int? failStatus;
+  bool logoutFails = false;
 
   Map<String, dynamic> get _user => {
         'id': 'user-1',
@@ -38,7 +39,9 @@ class _FakeAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<void> logout(String refreshToken) async {}
+  Future<void> logout(String refreshToken) async {
+    if (logoutFails) throw ApiException('Could not connect to the server, try again later');
+  }
 
   @override
   Future<Map<String, dynamic>?> updatePassword(String current, String next) async =>
@@ -151,6 +154,21 @@ void main() {
   test('a successful login ends with the loading flag off', () async {
     expect(container.read(authProvider).isLoading, isFalse);
     expect(container.read(authProvider).isAuthenticated, isTrue);
+  });
+
+  test('a logout whose request fails still erases both tokens', () async {
+    repo.logoutFails = true;
+    await expectLater(container.read(authProvider.notifier).logout(), throwsA(isA<ApiException>()));
+    expect(container.read(authProvider).isAuthenticated, isFalse);
+    expect(await SessionStorage.getAccessToken(), isNull);
+    expect(await SessionStorage.getRefreshToken(), isNull);
+  });
+
+  test('a logout that succeeds erases both tokens, as before', () async {
+    await container.read(authProvider.notifier).logout();
+    expect(container.read(authProvider).isAuthenticated, isFalse);
+    expect(await SessionStorage.getAccessToken(), isNull);
+    expect(await SessionStorage.getRefreshToken(), isNull);
   });
 
   test('logged out: nothing is requested', () async {

@@ -138,8 +138,11 @@ class AuthController extends Notifier<AuthState> {
     final refreshToken = await SessionStorage.getRefreshToken();
     final wasAuthenticated = state.isAuthenticated;
     state = const AuthState();
-    if (wasAuthenticated && refreshToken != null) {
-      await _repo.logout(refreshToken);
+    try {
+      if (wasAuthenticated && refreshToken != null) {
+        await _repo.logout(refreshToken);
+      }
+    } finally {
       await SessionStorage.clear();
     }
   }
