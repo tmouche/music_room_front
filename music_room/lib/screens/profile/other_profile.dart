@@ -49,7 +49,8 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
   }
 
   Future<void>  _onInvite() async {
-    final currentRoomId = ref.read(roomProvider).currentRoom!.id;
+    final currentRoomId = ref.read(roomProvider).currentRoom?.id;
+    if (currentRoomId == null) return ;
     await _busy.run(
       () => ref.read(friendProvider.notifier).inviteToRoom(currentRoomId, widget.user.id),
       label: 'Invite to Room',
@@ -260,7 +261,7 @@ class _OtherProfileState extends ConsumerState<OtherProfile> {
       widget.user.privacyLevel == "Private" 
       || (widget.user.privacyLevel == "Friends" && status != FriendStatus.friend)
     ) {private = true;}
-    final isCurrentInRoom = ref.read(roomProvider).currentRoom?.id != null;
+    final isCurrentInRoom = ref.watch(roomProvider.select((s) => s.currentRoom != null));
     return Scaffold(
       backgroundColor: Coloring.surfacePrimary,
       body: SafeArea(
