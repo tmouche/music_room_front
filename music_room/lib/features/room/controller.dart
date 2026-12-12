@@ -152,7 +152,21 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
   Future<void> onRemoveTrack(QueueItem item) async {
     final room = state.currentRoom;
     if (room == null) return;
-    await _repo.removeTrack(room.id, item.id);
+    final previousQueue = room.queue;
+    _setQueue(room.id, previousQueue.where((queued) => queued.id != item.id).toList());
+    try {
+      await _repo.removeTrack(room.id, item.id);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        await _reloadQueue(room.id);
+      } else {
+        _setQueue(room.id, previousQueue);
+      }
+      rethrow;
+    } catch (_) {
+      _setQueue(room.id, previousQueue);
+      rethrow;
+    }
   }
 
   Future<void> onReorderTrack(int oldIndex, int newIndex,) async {

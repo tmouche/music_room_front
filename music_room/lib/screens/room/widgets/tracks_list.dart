@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_room/app/theme/coloring.dart';
@@ -74,6 +75,7 @@ class _TracksListState extends ConsumerState<TracksList> {
                         index: index,
                         queueItem: widget.room.queue[index],
                         isOwner: _roomView.isOwnerOf(widget.room),
+                        canRemove: _roomView.canEditQueue,
                       ),
                     );
                   },
@@ -193,20 +195,30 @@ class AnimationTrackCard extends StatelessWidget {
 }
 
 
-class TrackCard extends StatelessWidget {
+class TrackCard extends ConsumerWidget {
   const TrackCard({
     super.key,
     required this._index,
     required this._queueItem,
     required this._isOwner,
+    this._canRemove = false,
   });
 
   final int _index;
   final QueueItem _queueItem;
   final bool _isOwner;
+  final bool _canRemove;
+
+  Future<void> _onRemove(WidgetRef ref) async {
+    await ref.read(roomBusyProvider.notifier).run(
+      () => ref.read(roomProvider.notifier).onRemoveTrack(_queueItem),
+      label: 'Remove Track',
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final busy = ref.watch(roomBusyProvider);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -255,6 +267,11 @@ class TrackCard extends StatelessWidget {
                 )
               ],
             ),
+        ),
+        if (_canRemove) IconButton(
+          tooltip: 'Remove',
+          onPressed: busy ? null : () => _onRemove(ref),
+          icon: Icon(CupertinoIcons.xmark, color: Coloring.onSurfaceVarient, size: 18),
         ),
         if (_isOwner) ReorderableDragStartListener(
           index: _index,
