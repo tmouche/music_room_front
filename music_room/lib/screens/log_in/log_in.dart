@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_room/app/theme/coloring.dart';
@@ -7,6 +8,7 @@ import 'package:music_room/core/notification/notification.dart';
 import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/screens/log_in/provider.dart';
 import 'package:music_room/screens/log_in/widgets/logo_global.dart';
+import 'package:music_room/widgets/google/google_web_sign_in.dart';
 import 'package:music_room/widgets/separator.dart';
 import 'widgets/auth_parameters.dart';
 
@@ -88,6 +90,14 @@ class _GoogleSsoButtonState extends ConsumerState<GoogleSsoButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return GoogleWebSignIn(
+        busyProvider: loginBusyProvider,
+        label: 'Google sign in',
+        apiErrorKind: NotificationKind.hint,
+        onIdToken: (idToken) => ref.read(authProvider.notifier).loginGoogle(idToken: idToken),
+      );
+    }
     final busy = ref.watch(loginBusyProvider);
     return Row(
       children: [

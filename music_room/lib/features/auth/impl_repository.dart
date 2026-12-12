@@ -10,18 +10,43 @@ class AuthRepository {
 
   static Future<void>? _googleInit;
 
-  static Future<void> _ensureGoogleInitialized() async {
+  Future<void> ensureGoogleInitialized() async {
     const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
     if (clientId.isEmpty) {
       throw ApiException('Google sign-in is not configured.');
     }
     try {
-      await (_googleInit ??=
-          GoogleSignIn.instance.initialize(serverClientId: clientId));
+      await (_googleInit ??= GoogleSignIn.instance.initialize(
+        clientId: kIsWeb ? clientId : null,
+        serverClientId: kIsWeb ? null : clientId,
+      ));
     } catch (e) {
       _googleInit = null;
       rethrow;
     }
+  }
+
+  Stream<String> get googleButtonIdTokens => GoogleSignIn.instance.authenticationEvents
+    .map((event) => switch (event) {
+      GoogleSignInAuthenticationEventSignIn(:final user) => user.authentication.idToken,
+      GoogleSignInAuthenticationEventSignOut() => null,
+    })
+    .where((idToken) => idToken != null)
+    .cast<String>();
+
+  Future<String> _googleIdToken() async {
+    if (kIsWeb) {
+      throw ApiException('Use the Google button to sign in with Google.');
+    }
+    await ensureGoogleInitialized();
+    final GoogleSignInAccount account = await GoogleSignIn.instance
+      .authenticate(scopeHint: ['email', 'profile']);
+    final String? idToken = account.authentication.idToken;
+    if (idToken == null) {
+      logger.error('Google token is missing.');
+      throw ApiException('No Auth Token');
+    }
+    return idToken;
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
@@ -50,30 +75,12 @@ class AuthRepository {
     return data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> loginGoogle() async {
-    if (kIsWeb) {
-      logger.warning('Google Authentification is not available on Web');
-      throw ApiException('Google Authentification not available.');
-    }
-    
+  Future<Map<String, dynamic>> loginGoogle({String? idToken}) async {
     try {
-      await _ensureGoogleInitialized();
-
-      final GoogleSignInAccount account = await GoogleSignIn.instance
-        .authenticate(scopeHint: ['email', 'profile']);
-
-
-      final GoogleSignInAuthentication auth = account.authentication;
-      final String? idToken = auth.idToken;
-
-      if (idToken == null) {
-        logger.error('Google token is missing.');
-        throw ApiException('No Auth Token');
-      }
-
+      final token = idToken ?? await _googleIdToken();
       final data = await ApiClient.post(
         ApiPath.authGoogleLogin,
-        body: {'id_token': idToken},
+        body: {'id_token': token},
       );
       if (data == null) {
         logger.error('Authentication response is missing.');

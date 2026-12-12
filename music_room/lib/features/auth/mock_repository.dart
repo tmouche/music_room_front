@@ -15,7 +15,7 @@ class MockAuthRepository extends AuthRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> loginGoogle() async {
+  Future<Map<String, dynamic>> loginGoogle({String? idToken}) async {
     return _authenticatedSession();
   }
 
