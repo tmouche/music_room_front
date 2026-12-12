@@ -1,5 +1,6 @@
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:music_room/core/notification/provider.dart';
 import 'package:music_room/core/utils/busy_notifier.dart';
 import 'package:music_room/features/auth/provider.dart';
 import 'package:music_room/screens/profile/provider.dart';
+import 'package:music_room/widgets/google/google_web_sign_in.dart';
 import 'package:music_room/widgets/separator.dart';
 
 class ProfileSettingsModal extends ConsumerStatefulWidget {
@@ -201,6 +203,69 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
     );
   }
 
+  Future<void>  _onLinkGoogle() async {
+    final ok = await _busy.run(
+      () => ref.read(authProvider.notifier).linkGoogle(),
+      label: 'Link Google',
+    );
+    if (ok && mounted) {
+      ref.read(notificationProvider.notifier).success('Google account linked');
+    }
+  }
+
+  Widget  _buildGoogle() {
+    final linked = ref.watch(authProvider.select((s) => s.user?.googleLinked ?? false));
+    final busy = ref.watch(profileBusyProvider);
+    final Widget content;
+    if (linked) {
+      content = Row(
+        spacing: Spacing.sm,
+        children: [
+          Icon(CupertinoIcons.checkmark_seal_fill, color: Coloring.onSurface),
+          Text('Linked to Google', style: Texting.titleMiddle),
+        ],
+      );
+    } else if (kIsWeb) {
+      content = GoogleWebSignIn(
+        busyProvider: profileBusyProvider,
+        label: 'Link Google',
+        compact: true,
+        successMessage: 'Google account linked',
+        onIdToken: (idToken) => ref.read(authProvider.notifier).linkGoogle(idToken: idToken),
+      );
+    } else {
+      content = TextButton(
+        onPressed: busy ? null : _onLinkGoogle,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: Spacing.sm,
+          children: [
+            Image.asset('assets/images/google.png', height: 18, width: 18),
+            Text('Link Google account', style: Texting.titleMiddle),
+          ],
+        ),
+      );
+    }
+    return Column(
+      spacing: Spacing.sm,
+      children: [
+        Container(
+          alignment: Alignment.centerLeft,
+          child: Text('GOOGLE', style: Texting.bodyMedium)
+        ),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(Spacing.sm2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            color: Coloring.onSurfaceVarientMuted,
+          ),
+          child: content,
+        ),
+      ],
+    );
+  }
+
   Widget  _buildPassword() {
     return Column(
       spacing: Spacing.sm,
@@ -378,6 +443,7 @@ class _ProfileSettingsModal extends ConsumerState<ProfileSettingsModal> {
                     _buildAccount(),
                     if (ref.watch(authProvider.select((s) => s.user?.hasPassword ?? true)))
                       _buildPassword(),
+                    _buildGoogle(),
                     _buildProfilePrivacy()
                   ],
                 )

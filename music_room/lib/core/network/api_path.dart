@@ -16,6 +16,7 @@ class ApiPath {
   static const String userPrivacyUpdate = '$userMe/privacy';
   static const String userConfirmationEmailSend = '$userMe/send-confirmation-email';
   static const String userSubscription = '$userMe/subscription';
+  static const String userGoogleLink = '$userMe/google';
   static String usersGet(String userId) => '$users/$userId';
 
   static const String rooms = '/rooms';

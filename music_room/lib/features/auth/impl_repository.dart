@@ -95,6 +95,22 @@ class AuthRepository {
     }
   }
   
+  Future<Map<String, dynamic>> linkGoogle({String? idToken}) async {
+    try {
+      final token = idToken ?? await _googleIdToken();
+      final data = await ApiClient.post(
+        ApiPath.userGoogleLink,
+        body: {'id_token': token},
+      );
+      return Map<String, dynamic>.from(data as Map);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      logger.error('Linking the Google account failed', error: e);
+      throw ApiException('Could not link the Google account.');
+    }
+  }
+
   Future<void> logout(String refreshToken) async {
     try {
       await ApiClient.post(

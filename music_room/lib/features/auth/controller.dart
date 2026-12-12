@@ -38,6 +38,11 @@ class AuthController extends Notifier<AuthState> {
 
   Stream<String> get googleButtonIdTokens => _repo.googleButtonIdTokens;
 
+  Future<void>  linkGoogle({String? idToken}) async {
+    final data = await _repo.linkGoogle(idToken: idToken);
+    state = state.copyWith(user: _buildUser(data));
+  }
+
   Future<void>  loginGoogle({String? idToken}) async {
     final Map<String, dynamic> data = await _repo.loginGoogle(idToken: idToken);
     await _storeAuthenticatedSession(data);

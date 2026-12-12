@@ -20,6 +20,12 @@ class MockAuthRepository extends AuthRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> linkGoogle({String? idToken}) async {
+    await Future.delayed(FakeDb.latency);
+    return {..._db.currentUser.toJson(), 'google_linked': true};
+  }
+
+  @override
   Future<Map<String, dynamic>> signin(String username, String email, String password) async {
     return _authenticatedSession();
   }

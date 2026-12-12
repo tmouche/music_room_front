@@ -21,6 +21,7 @@ class GoogleWebSignIn extends ConsumerStatefulWidget {
     required this.label,
     this.apiErrorKind = NotificationKind.error,
     this.compact = false,
+    this.successMessage,
   });
 
   final Future<void> Function(String idToken) onIdToken;
@@ -28,6 +29,7 @@ class GoogleWebSignIn extends ConsumerStatefulWidget {
   final String label;
   final NotificationKind apiErrorKind;
   final bool compact;
+  final String? successMessage;
 
   @override
   ConsumerState<GoogleWebSignIn> createState() => _GoogleWebSignInState();
@@ -53,11 +55,15 @@ class _GoogleWebSignInState extends ConsumerState<GoogleWebSignIn> {
 
   Future<void> _onIdToken(String idToken) async {
     if (!mounted) return;
-    await ref.read(widget.busyProvider.notifier).run(
+    final ok = await ref.read(widget.busyProvider.notifier).run(
       () => widget.onIdToken(idToken),
       label: widget.label,
       apiErrorKind: widget.apiErrorKind,
     );
+    final message = widget.successMessage;
+    if (ok && message != null && mounted) {
+      ref.read(notificationProvider.notifier).success(message);
+    }
   }
 
   void _onError(Object error) {
