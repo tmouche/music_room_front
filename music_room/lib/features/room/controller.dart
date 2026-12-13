@@ -175,7 +175,7 @@ class RoomController extends Notifier<RoomState> with WidgetsBindingObserver {
 
   Future<List<Track>>  onSearchTrack(String query) async {
     final rawTracks = await _repo.searchTrack(query);
-    final items = rawTracks['data']?['items'] as List<dynamic>? ?? [];
+    final items = rawTracks['items'] as List<dynamic>? ?? [];
     return items.map((j) => Track.fromJson(j)).toList();
   }
 

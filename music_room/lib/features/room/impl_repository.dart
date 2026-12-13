@@ -97,12 +97,12 @@ class RoomRepository {
     String query
   ) async {
     final encodedQuery = Uri.encodeComponent(query);
-    final response = await ApiClient.get(ApiPath.hifiSearchTrack(encodedQuery));
+    final response = await ApiClient.get(ApiPath.musicSearchTrack(encodedQuery));
     return response;
   }
 
   Future<String> getStreamUrl(int trackId) async {
-    final response = await ApiClient.get(ApiPath.hifiTrackStream(trackId.toString()));
+    final response = await ApiClient.get(ApiPath.musicTrackStream(trackId.toString()));
     final streamUrl = response['stream_url'] as String?;
     if (streamUrl == null || streamUrl.isEmpty) {
       throw StreamException('No stream Url found to track n*$trackId');

@@ -34,9 +34,9 @@ class Track {
     String? coverUrl;
     if (json['album'] != null && json['album']['cover'] != null) {
       final String cover = json['album']['cover'];
-      final formattedCover = cover.replaceAll('-', '/');
-      coverUrl =
-          'https://resources.tidal.com/images/$formattedCover/320x320.jpg';
+      coverUrl = cover.startsWith('http')
+        ? cover
+        : 'https://resources.tidal.com/images/${cover.replaceAll('-', '/')}/320x320.jpg';
     }
 
     final track = Track(

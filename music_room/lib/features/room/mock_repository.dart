@@ -133,8 +133,7 @@ class MockRoomRepository extends RoomRepository {
     String query
   ) async {
     return {
-      "data": {
-        "items": [
+      "items": [
           {
             'id': 1,
             'title': 'fakeTitle1',
@@ -183,8 +182,7 @@ class MockRoomRepository extends RoomRepository {
             'artist': 'fakeArtist8',
             'duration': 200
           },
-        ]
-      }
+      ]
     };
   }
 

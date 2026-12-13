@@ -30,9 +30,9 @@ class ApiPath {
   static String roomsDelegate(String roomId) => '$rooms/$roomId/delegate';
   static String roomsWebSocket(String roomId) => '$rooms/$roomId/ws';
 
-  static const String hifi = "/hifi";
-  static String hifiSearchTrack(String encodedQuery) => '$hifi/search/$encodedQuery';
-  static String hifiTrackStream(String trackId) => '$hifi/track/$trackId/stream-url';
+  static const String music = "/music";
+  static String musicSearchTrack(String encodedQuery) => '$music/search/$encodedQuery';
+  static String musicTrackStream(String trackId) => '$music/track/$trackId/stream-url';
 
   static const String friends = "/friends";
 
